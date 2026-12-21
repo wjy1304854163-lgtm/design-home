@@ -94,9 +94,10 @@ def analyze(items):
     req = Request("https://models.github.ai/inference/chat/completions", json.dumps(payload).encode(),
                   {"Authorization": "Bearer " + os.environ["GH_MODELS_TOKEN"], "Content-Type": "application/json"})
     with urlopen(req, timeout=75) as response:
+        print("::notice::Model HTTP", response.status, response.headers.get("Content-Type"), urlsplit(response.url).hostname)
         choice = json.load(response)["choices"][0]
         content = choice["message"]["content"]
-        print("Model result", choice.get("finish_reason"), len(content))
+        print("::notice::Model result", choice.get("finish_reason"), len(content))
         try:
             notes = json.loads(content)["notes"]
         except json.JSONDecodeError:
