@@ -136,7 +136,7 @@ def run(folder=Path("space/radar")):
                 for (_, _, url, source), note in zip(entries, retry):
                     key = f"]({url})\n\n{source}"
                     section = section.replace(key, key + "\n\n" + safe(note[:220]), 1)
-                report.write_text(before + "AI 解读基于标题与可用摘要，细节请核对原文。" + section)
+                report.write_text(before + "以下为 AI 初稿，产品名称、尺寸和功能请以链接原文为准。" + section)
                 return
     queues = [sorted(v, key=lambda x: x["date"]) for v in feeds.values() if v]
     items = []
@@ -159,7 +159,7 @@ def run(folder=Path("space/radar")):
     if items:
         try:
             notes = analyze(items)
-            lines.append("AI 解读基于订阅摘要，细节请核对原文。")
+            lines.append("以下为 AI 初稿，产品名称、尺寸和功能请以链接原文为准。")
         except Exception as error:
             print("::warning::AI unavailable", type(error).__name__, str(error)[:140])
             lines.append(marker)
