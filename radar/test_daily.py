@@ -17,11 +17,14 @@ class Radar(unittest.TestCase):
             if rows:
                 self.assertEqual(rows[0]["url"], "https://example.org/a")
 
-    def test_archive(self):
+    @patch("daily.sources.collect", return_value=([], {}))
+    @patch("daily.editor.ratings", side_effect=ImportError)
+    @patch("daily.research.enrich", side_effect=AssertionError("should not fetch below threshold"))
+    def test_archive(self, *_):
         now = datetime.now(daily.TZ)
         xml = f'<rss><channel><item><title>New chair</title><pubDate>{now.isoformat()}</pubDate><link>https://example.org/a</link></item></channel></rss>'
         rows = list(daily.parse(xml, "test", now))
-        with tempfile.TemporaryDirectory() as tmp, patch.object(daily, "fetch", return_value=rows) as fetch, patch.object(daily, "analyze") as ai:
+        with tempfile.TemporaryDirectory() as tmp, patch.object(daily, "fetch", return_value=rows) as fetch, patch.object(daily.editor, "analyze") as ai:
             folder = Path(tmp)
             ai.return_value = ["座椅。如何验证支撑？"]
             daily.run(folder)

@@ -10,26 +10,46 @@ jobs:
   daily:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
+          cache: pip
+          cache-dependency-path: radar/requirements.txt
+      - name: Validate parsers and reporting
+        run: |
+          python -m pip install -r radar/requirements.txt
+          python -B -m unittest discover -s radar > "$RUNNER_TEMP/offline-tests.log"
       - name: Prepare CPU inference
         continue-on-error: true
         run: |
-          python -m pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install torch==2.8.0 torchvision==0.23.0 --index-url https://download.pytorch.org/whl/cpu
           python -m pip install transformers==4.57.3
-      - run: python radar/daily.py
+      - name: Collect and research
+        run: python -u radar/daily.py
         env:
           HF_HUB_DISABLE_XET: "1"
           HF_HUB_DOWNLOAD_TIMEOUT: "90"
-      - name: Archive report
+          ARK_API_KEY: ${{ secrets.ARK_API_KEY }}
+          ARK_MODEL: ${{ vars.ARK_MODEL }}
+      - name: Publish reports and libraries
+        id: archive
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add space/radar
           git diff --cached --quiet && exit 0
-          git commit -m "更新工业设计日报"
-          git push origin HEAD:main
+          git commit -m "更新工业设计日报、研究资料与月度趋势"
+          git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin HEAD:main
+          echo "published=true" >> "$GITHUB_OUTPUT"
+      - name: Notify Feishu
+        if: github.event_name == 'schedule' && steps.archive.outputs.published == 'true' && vars.ENABLE_FEISHU == 'true'
+        env:
+          FEISHU_WEBHOOK: ${{ secrets.FEISHU_WEBHOOK }}
+        run: python radar/notify.py
