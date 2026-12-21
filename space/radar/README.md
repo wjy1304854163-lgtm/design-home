@@ -8,6 +8,8 @@
 
 [大暖通行业前沿报告 · 3 条](2026-12-22.md#大暖通行业前沿报告)
 
+### 综合情报重点研究
+
 - [sweet’n savoury studio 3D prints hingeless sunglasses that snap shut into magnetic loop](https://www.designboom.com/design/sweet-n-savoury-studio-3d-print-hingeless-sunglasses-magnetic-loop-through-everything-999/)
 - [This Modular Linux Tablet Is Designed to Swap Its Processor Instead of Replacing Everything](https://www.yankodesign.com/2026/12/21/this-modular-linux-tablet-is-designed-to-swap-its-processor-instead-of-replacing-everything/)
 

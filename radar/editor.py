@@ -137,11 +137,16 @@ def analyze(items, *, industry=False):
                        "有研究方向时结合原文说明设计取舍。不能凭图片推断材质或参数。"
                        "只依据资料，不虚构品牌、数字和功能。总共不超过90字，不要输出链接。")
         if industry:
-            instruction = ("你是暖通行业编辑。只根据给出的原文标题和摘要，用一句简体中文概括谁推出或研究了什么、"
-                           "发生了什么变化。保留原文的品牌和型号，不预测影响，不补充数据。只输出一句话。")
+            instruction = ("你是暖通行业编辑。只根据标题和摘要，用简体中文概括报道中的变化。"
+                           "区分试验、选型、上市和法规生效，保留原文时态与型号。不预测影响，不补充数据。"
+                           "术语参考：ice thermal storage 译为冰蓄冷，refrigerant 译为制冷剂，"
+                           "water heater 译为热水器。只输出一句完整的话，以中文句号结尾。")
         batch = inputs(tokenizer, instruction, rows)
         with torch.inference_mode():
             output = model.generate(**batch, do_sample=False, max_new_tokens=155)
         texts = tokenizer.batch_decode(output[:, batch.input_ids.shape[1]:], skip_special_tokens=True)
-        notes.extend(concise(note, row) for note, row in zip(texts, rows, strict=True))
+        for note, row in zip(texts, rows, strict=True):
+            if industry:
+                note = note.strip().rstrip(".") + "。"
+            notes.append(concise(note, row))
     return notes

@@ -1,20 +1,29 @@
 # 工业设计情报 Agent
 
-[最新日报](../space/radar/) · [资料库](../space/radar/archive/) · [竞品数据库](../space/radar/competitors/) · [设计灵感库](../space/radar/inspiration/) · [月度趋势](../space/radar/monthly/)
+[最新日报](../space/radar/) · [大暖通专题](../space/radar/hvac/) · [资料库](../space/radar/archive/) · [竞品数据库](../space/radar/competitors/) · [设计灵感库](../space/radar/inspiration/) · [月度趋势](../space/radar/monthly/)
 
 每天北京时间 **08:17**（UTC 00:17）由 [GitHub Actions](https://github.com/wjy1304854163-lgtm/design-home/actions/workflows/radar.yml) 调度。GitHub 可能延迟启动。需要手动补采时，在 Actions 里选择 Industrial Design Radar → Run workflow → main。当前工作流只允许在 main 上归档，分支规则需允许工作流写入。
 
 ## 每天看什么
 
-1. 打开日报，查看可供验证的设计问题和原文。最多展示 8 条，其中研究优先级达到 70 分的前 3 条进入深研。未达到阈值时不强行填满名额。
-2. 资料库按天保存所有入选记录的分数、评分依据、出处和机器可读 JSON。超出深研名额的条目也保留。按同日总量控制开销，最多归档 24 条。
+1. 综合情报展示可供验证的设计问题和原文。每天最多展示 8 条，其中研究优先级达到 70 分的前 3 条进入深研。未达到阈值时不强行填满名额。
+2. 资料库按天保存综合情报入选记录的分数、评分依据、出处和机器可读 JSON。超出深研名额的条目也保留。按同日总量控制开销，最多归档 24 条。
 3. 竞品库可按产品类别、来源和原文技术摘录比较重点案例。灵感库提供案例配图链接、视觉观察和研究切入点。条目是设计参考，未核定为特定品牌的直接竞品。
 4. 月报每天更新当月统计，跨月后保留历史报告。对照期采用上月同期，月末比较整月。样本量代表采集结果，不能据此推断销量或市场份额。
+
+## 大暖通行业前沿报告
+
+日报开头独立展示最多 3 条行业动态，不占综合情报的 8 个展示位，也不计入综合月报。选题覆盖热泵与供暖、空调与冷热源、新风与空气品质、制冷技术与工质、楼宇控制与能效、余热与储能。
+
+专题回看近 7 天的行业订阅，兼收其他渠道的暖通线索。优先选择不同技术方向、新品、研究、实测和标准动态，沿用 30 天去重。同日补采保留已收录条目。中文速读基于标题与订阅摘要，设计验证建议是选题提示。产品参数和法规适用范围请核对原文。
+
+[专题目录](../space/radar/hvac/) 按日期直达日报内的对应栏目。当天的结构化记录保存在 `space/radar/hvac/YYYY-MM-DD.json`。没有新增报道时保留栏目并说明情况。可在 `radar/hvac.py` 调整订阅源、天数、条数与选题。
 
 ## 信源和清洗
 
 | 通道 | 主要来源 | 时间范围 |
 | --- | --- | --- |
+| 大暖通专题 | Cooling Post、Natural Refrigerants、HVAC&R News、HPAC Magazine、EHPA、ACHR NEWS | 7 天 |
 | 设计媒体 | Yanko Design、Dezeen、Design Milk、designboom、Spoon & Tamago、AXIS | 72 小时 |
 | 品牌官网 | Apple Newsroom、Samsung Global | 72 小时 |
 | 国际奖项 | Good Design Australia 和 GOOD DESIGN Japan 的官方动态 | 30 天 |

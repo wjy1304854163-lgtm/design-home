@@ -66,7 +66,12 @@ class IndustryTests(unittest.TestCase):
                     date="2026-12-20", summary="Field testing")]
         entries, seen = [], {}
         hvac.update(raw, entries, seen, "2026-12-21", daily.keys)
-        self.assertIn("> Field testing", hvac.section(entries, {}))
+        self.assertIn("> Field testing", "\n".join(hvac.section(entries, {})))
         tomorrow = []
         hvac.update(raw, tomorrow, seen, "2026-12-22", daily.keys)
         self.assertEqual(tomorrow, [])
+
+    def test_editorial_context(self):
+        self.assertEqual(hvac.excerpt("Trial. Read More... The post Trial appeared first on HPAC."), "Trial.")
+        self.assertIn("生效", hvac.question({"title": "Water heater efficiency rule"}))
+        self.assertIn("蓄冰槽", hvac.question({"title": "Ice Thermal Storage unit"}))

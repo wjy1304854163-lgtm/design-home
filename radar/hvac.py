@@ -46,6 +46,20 @@ def topic(title, summary):
                 return name
 
 
+def excerpt(summary):
+    """Remove common syndication footers before passing copy to the editor."""
+    return re.split(r"\s+(?:Read More\b|The post .+? appeared first on)", summary, flags=re.I)[0][:220].strip()
+
+
+def question(row):
+    title = row["title"]
+    if re.search(r"\b(?:regulations?|rules?|standards?|mandate|ban|legislation)\b|法规|新规|标准", title, re.I):
+        return "先核对适用地区、产品范围和生效节点。现有机型哪些需要改型、重新测试或更新能效标识？"
+    if re.search(r"ice (?:thermal )?storage|蓄冰|冰蓄冷", title, re.I):
+        return "按当地分时电价和逐时冷负荷复算节费，比较蓄冰槽占地、检修通道与峰时用电降幅。"
+    return TOPICS[row["topic"]][1]
+
+
 def update(raw, entries, seen, day, keys):
     """Prefer technical signals and diverse subjects. Keep existing same-day selections."""
     candidates = []
@@ -64,7 +78,7 @@ def update(raw, entries, seen, day, keys):
         if any(k in seen for k in keys(best)):
             continue
         entry = {k: best[k] for k in ("topic", "title", "source", "date", "url")}
-        entry.update(summary=best["summary"][:220], note="")
+        entry.update(summary=excerpt(best["summary"]), note="")
         entries.append(entry)
         seen.update({k: day for k in keys(best)})
     missing = [e for e in entries if not e["note"]]
@@ -89,8 +103,8 @@ def section(entries, status):
         if r["note"]:
             lines.append(safe(r["note"]))
         elif r["summary"]:
-            lines.append("> " + safe(r["summary"]))
-        lines.append("**设计验证**　" + TOPICS[r["topic"]][1])
+            lines.append("中文摘要暂缺，以下为原文节选。\n\n> " + safe(r["summary"]))
+        lines.append("**设计验证**　" + question(r))
     return lines
 
 

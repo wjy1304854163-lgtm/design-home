@@ -237,6 +237,8 @@ def publish(folder, day, items, status, seen, industry):
     home = ["# 工业设计日报", "", NAV, "", f"## [最新一期 · {day}]({day}.md)", "",
             f"综合情报 {len(items)} 条，重点研究 {sum(r['important'] for r in items)} 条。", "",
             f"[{hvac.TITLE} · {len(industry)} 条]({day}.md#{hvac.TITLE})", ""]
+    if any(r["important"] for r in items):
+        home.extend(["### 综合情报重点研究", ""])
     home += [f'- [{safe(r["title"])}]({r["url"]})' for r in items if r["important"]]
     home += ["", "## 往期日报", ""] + [f"- [{p.stem}]({p.name})" for p in days[1:]]
     (folder / "README.md").write_text("\n".join(home).strip() + "\n")
