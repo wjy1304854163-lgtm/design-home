@@ -16,7 +16,6 @@ SOURCES = {
     "Dezeen": "https://www.dezeen.com/design/feed/",
     "Design Milk": "https://design-milk.com/feed/",
     "designboom": "https://www.designboom.com/design/feed/",
-    "Core77": "https://www.core77.com/rss/summary.xml",
     "Spoon & Tamago": "https://www.spoon-tamago.com/feed/",
     "AXIS": "https://www.axismag.jp/feed",
 }
@@ -89,13 +88,19 @@ def analyze(items):
 按数组顺序逐条用简体中文写一句产品要点和一个具体可验证的设计研究问题，关注结构、工艺或用户场景。
 只依据标题和摘要，不虚构参数，信息不足时明确说明。每条不超过100字，无链接。
 只返回 JSON 对象 {"notes":["要点。研究问题？"]}，数组长度与输入一致。"""
-    payload = dict(model="openai/gpt-4o-mini", response_format={"type": "json_object"},
+    payload = dict(model="openai/gpt-4.1-mini", max_tokens=2400, response_format={"type": "json_object"},
                    messages=[dict(role="system", content=prompt),
                              dict(role="user", content=json.dumps(items, ensure_ascii=False))])
     req = Request("https://models.github.ai/inference/chat/completions", json.dumps(payload).encode(),
                   {"Authorization": "Bearer " + os.environ["GH_MODELS_TOKEN"], "Content-Type": "application/json"})
     with urlopen(req, timeout=75) as response:
-        notes = json.loads(json.load(response)["choices"][0]["message"]["content"])["notes"]
+        choice = json.load(response)["choices"][0]
+        content = choice["message"]["content"]
+        print("Model result", choice.get("finish_reason"), len(content))
+        try:
+            notes = json.loads(content)["notes"]
+        except json.JSONDecodeError:
+            notes = json.loads(content[content.index("{"):content.rindex("}")+1])["notes"]
     if not isinstance(notes, list) or len(notes) != len(items) or not all(isinstance(n, str) and clean(n) for n in notes):
         raise ValueError("模型格式错误")
     return notes
@@ -112,6 +117,26 @@ def run(folder=Path("space/radar")):
     failed = [k for k, v in feeds.items() if v is None]
     if len(failed) == len(feeds):
         raise RuntimeError("全部来源访问或解析失败")
+    # Retry a degraded edition using only its archived public titles and links.
+    marker = "AI 暂不可用，以下为原文索引。"
+    if report.exists() and marker in report.read_text():
+        body = report.read_text()
+        before, section = body.rsplit(marker, 1)
+        entries = re.findall(r"### (.*?) · \[(.*?)\]\((.*?)\)\n\n([^\n]+)", section)
+        if entries:
+            lookup = {x["url"]: x for feed in feeds.values() for x in feed or []}
+            batch = [lookup.get(url, dict(title=title, category=cat, url=url))
+                     for cat, title, url, source in entries]
+            try:
+                retry = analyze(batch)
+            except Exception as error:
+                print("::warning::Retry failed", type(error).__name__, getattr(error, "code", ""))
+            else:
+                for (_, _, url, source), note in zip(entries, retry):
+                    key = f"]({url})\n\n{source}"
+                    section = section.replace(key, key + "\n\n" + safe(note[:220]), 1)
+                report.write_text(before + "AI 解读基于标题与可用摘要，细节请核对原文。" + section)
+                return
     queues = [sorted(v, key=lambda x: x["date"]) for v in feeds.values() if v]
     items = []
     while len(items) < 8 and any(queues):
@@ -136,7 +161,7 @@ def run(folder=Path("space/radar")):
             lines.append("AI 解读基于订阅摘要，细节请核对原文。")
         except Exception as error:
             print("::warning::AI unavailable", type(error).__name__, getattr(error, "code", ""))
-            lines.append("AI 暂不可用，以下为原文索引。")
+            lines.append(marker)
     for i, item in enumerate(items):
         lines.append(f'### {item["category"]} · [{safe(item["title"])}]({item["url"]})')
         lines.append(item["source"] + " · " + item["date"][:10])
