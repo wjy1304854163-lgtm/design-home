@@ -120,7 +120,7 @@ def concise(note, row):
     return " ".join(parts)
 
 
-def analyze(items):
+def analyze(items, *, industry=False):
     """Fuse visual observations, original passages and technical details in the editor."""
     import torch
     tokenizer, model = load()
@@ -129,13 +129,16 @@ def analyze(items):
         rows = []
         for item in items[start:start+4]:
             row = {"标题": item["title"], "摘要": item["summary"][:280]}
-            if item["important"]:
+            if not industry and item["important"]:
                 row.update(正文片段=item.get("text", "")[:500], 原文证据=item["tech"],
                            图片观察仅供参考=item["visual"], 研究方向=lens(item))
             rows.append(row)
         instruction = ("你是工业设计师，用简体中文。先写一句具体的设计要点，再提出一个可测试的研究问题。"
                        "有研究方向时结合原文说明设计取舍。不能凭图片推断材质或参数。"
                        "只依据资料，不虚构品牌、数字和功能。总共不超过90字，不要输出链接。")
+        if industry:
+            instruction = ("你是暖通行业编辑。只根据给出的原文标题和摘要，用一句简体中文概括谁推出或研究了什么、"
+                           "发生了什么变化。保留原文的品牌和型号，不预测影响，不补充数据。只输出一句话。")
         batch = inputs(tokenizer, instruction, rows)
         with torch.inference_mode():
             output = model.generate(**batch, do_sample=False, max_new_tokens=155)

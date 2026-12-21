@@ -1,0 +1,106 @@
+"""A separately budgeted HVAC/R desk for the industrial design digest."""
+import json
+import re
+
+import editor
+from web import normalized, safe
+
+TITLE = "大暖通行业前沿报告"
+LIMIT = 3
+WINDOW = 7
+FEEDS = {
+    "Cooling Post": "https://www.coolingpost.com/feed/",
+    "Natural Refrigerants": "https://naturalrefrigerants.com/feed/",
+    "HVAC&R News": "https://www.hvacrnews.com.au/feed/",
+    "HPAC Magazine": "https://www.hpacmag.com/feed/",
+    "EHPA": "https://www.ehpa.org/feed/",
+    "ACHR NEWS": "https://www.achrnews.com/rss/17",
+}
+# Topic-specific questions are editorial prompts, not performance claims.
+TOPICS = {
+    "热泵与供暖": (r"heat[ -]?pump|hydronic|boiler|district heat|underfloor heat|water heater|热泵|地暖|锅炉|供暖|ヒートポンプ",
+                 "对比低温工况下的供热量、除霜期间的水温波动和室外机噪声，哪些指标会影响安装位置？"),
+    "新风与空气品质": (r"ventilation|indoor air|\bIAQ\b|air (?:filt|purif|quality|clean)|dehumid|\b[HE]RV\b|新风|通风|空气净化|除湿|換気",
+                     "在相同洁净风量下比较噪声和功耗，再记录用户独立更换滤芯所需的步骤。"),
+    "楼宇控制与能效": (r"thermostat|building (?:automation|management|control|energy)|smart building|\bBMS\b|HVAC controls?|楼宇自控|温控器|建筑节能",
+                     "用相同气象和占用条件比较能耗，同时记录舒适区外的时长和人工干预次数。"),
+    "余热与储能": (r"heat recovery|waste heat|thermal (?:energy )?storage|district cooling|余热|蓄冷|蓄热|热回收",
+                 "比较热源和负荷的时间分布，核算水箱、管路及检修通道对机房面积的影响。"),
+    "制冷技术与工质": (r"refrigeran|refrigeration|cold chain|cold storage|F-gas|low.GWP|\bR-?(?:290|32|744|454B|600a)\b|制冷|冷媒|冷链",
+                   "核对工质、充注量与适用标准，再检查泄漏报警、标识和检修接口能否被准确识别。"),
+    "空调与冷热源": (r"air[ -]?condition|chiller|\bVR[FV]\b|HVAC|heat exchanger|compressor|data cent(?:er|re) cooling|空调|冷水机|换热器|压缩机|エアコン",
+                  "相同负荷下，机组的部分负荷能效、振动和检修净空如何影响机壳与风道布局？"),
+}
+EXCLUDE = re.compile(r"\b(?:appoints?|obituary|webinar|golf|scholarships?|sponsorship|register now|"
+                     r"trade show|new ceo|joins|acquires|podcast|job openings?)\b|招聘|任命|报名", re.I)
+SIGNAL = re.compile(r"launch|introduc|unveil|prototype|trial|retrofit|pilot|research|study|regulat|"
+                    r"standard|efficien|demonstrat|innovati|\d\s?(?:kW|MW|%)|发布|首款|实测|能效|标准", re.I)
+
+
+def topic(title, summary):
+    if EXCLUDE.search(title):
+        return None
+    for text in (title, summary):
+        for name, (pattern, _) in TOPICS.items():
+            if re.search(pattern, text, re.I):
+                return name
+
+
+def update(raw, entries, seen, day, keys):
+    """Prefer technical signals and diverse subjects. Keep existing same-day selections."""
+    candidates = []
+    for row in raw:
+        tag = topic(row["title"], row["summary"])
+        url = normalized(row["url"])
+        if tag and url:
+            candidates.append(dict(row, url=url, topic=tag))
+    while candidates and len(entries) < LIMIT:
+        def priority(r):
+            return (all(e["topic"] != r["topic"] for e in entries),
+                    bool(SIGNAL.search(r["title"] + " " + r["summary"])),
+                    all(e["source"] != r["source"] for e in entries), r["date"])
+        best = max(candidates, key=priority)
+        candidates.remove(best)
+        if any(k in seen for k in keys(best)):
+            continue
+        entry = {k: best[k] for k in ("topic", "title", "source", "date", "url")}
+        entry.update(summary=best["summary"][:220], note="")
+        entries.append(entry)
+        seen.update({k: day for k in keys(best)})
+    missing = [e for e in entries if not e["note"]]
+    if missing:
+        try:
+            for row, note in zip(missing, editor.analyze(missing, industry=True), strict=True):
+                row["note"] = note
+        except Exception as error:
+            print("::warning::HVAC briefing unavailable", type(error).__name__)
+
+
+def section(entries, status):
+    lines = [f"## {TITLE}"]
+    if not entries:
+        available = sum(status.get(k, "").startswith("成功") for k in FEEDS)
+        lines.append("本期暂无符合条件的新动态。" if available else "本期行业信源暂不可用，未能核实新增动态。")
+        return lines
+    lines.append(f"近 {WINDOW} 天公开报道 · 本期 {len(entries)} 条 · [往期专题](hvac/)")
+    for r in entries:
+        lines.extend([f'### {r["topic"]} · [{safe(r["source"])}]({r["url"]}) · {r["date"][:10]}',
+                      f'**{safe(r["title"])}**'])
+        if r["note"]:
+            lines.append(safe(r["note"]))
+        elif r["summary"]:
+            lines.append("> " + safe(r["summary"]))
+        lines.append("**设计验证**　" + TOPICS[r["topic"]][1])
+    return lines
+
+
+def archive(folder, day, entries):
+    root = folder / "hvac"
+    root.mkdir(exist_ok=True)
+    (root / f"{day}.json").write_text(json.dumps(entries, ensure_ascii=False, indent=2) + "\n")
+    index = [f"# {TITLE}", "", "[工业设计日报](../) · 每期独立选取最多 3 条近期报道。", ""]
+    for path in sorted(root.glob("????-??-??.json"), reverse=True):
+        records = json.loads(path.read_text())
+        labels = "、".join(dict.fromkeys(r["topic"] for r in records))
+        index.append(f"- [{path.stem}](../{path.stem}.md#{TITLE}) · {labels or '暂无收录'}")
+    (root / "README.md").write_text("\n".join(index) + "\n")

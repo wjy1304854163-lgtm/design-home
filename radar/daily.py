@@ -12,6 +12,7 @@ from bs4 import BeautifulSoup
 from defusedxml import ElementTree as ET
 
 import editor
+import hvac
 import library
 import research
 import sources
@@ -39,7 +40,7 @@ TZ = timezone(timedelta(hours=8))
 DAILY_LIMIT = 24
 THRESHOLD = 70
 FOCUS_LIMIT = 3
-NAV = "[资料库](archive/) · [竞品库](competitors/) · [灵感库](inspiration/) · [月报](monthly/)"
+NAV = "[大暖通专题](hvac/) · [资料库](archive/) · [竞品库](competitors/) · [灵感库](inspiration/) · [月报](monthly/)"
 
 
 def category(text):
@@ -51,6 +52,7 @@ def category(text):
 
 
 def parse(data, source, now):
+    industry = source in hvac.FEEDS
     root = ET.fromstring(data)
     if root.tag.split("}")[-1] not in ("rss", "feed", "RDF"):
         raise ValueError("非订阅内容")
@@ -58,14 +60,14 @@ def parse(data, source, now):
         def field(name):
             return node.findtext("{*}" + name) or ""
         stamp = field("pubDate") or field("published") or field("updated") or field("date")
-        date = sources.dated(stamp, now, 3)
+        date = sources.dated(stamp, now, hvac.WINDOW if industry else 3)
         link = next((x.get("href") or x.text for x in node.findall("{*}link")
                      if x.get("rel", "alternate") == "alternate"), "")
         url = normalized(link)
         title = clean(field("title"))[:180]
         description = field("description") or field("summary") or field("content")
         summary = clean(description)[:320]
-        label = category(title) or category(summary)
+        label = hvac.topic(title, summary) if industry else category(title) or category(summary)
         if not all([date, url, title, label]):
             continue
         image = next((x.get("url") for x in node if x.get("url") and
@@ -74,7 +76,7 @@ def parse(data, source, now):
             tag = BeautifulSoup(description, "html.parser").find("img")
             image = tag.get("src") if tag else ""
         yield dict(source=source, title=title, summary=summary, category=label,
-                   date=date, url=url, channel="设计媒体", image=normalized(image))
+                   date=date, url=url, channel="大暖通" if industry else "设计媒体", image=normalized(image))
 
 
 def fetch(pair):
@@ -90,7 +92,8 @@ def fetch(pair):
 def collect(now):
     with ThreadPoolExecutor(8) as pool:
         extra = pool.submit(sources.collect, now)
-        feeds = dict(zip(SOURCES, pool.map(fetch, SOURCES.items())))
+        channels = SOURCES | hvac.FEEDS
+        feeds = dict(zip(channels, pool.map(fetch, channels.items())))
     rows, status = extra.result()
     for name, feed in feeds.items():
         status[name] = f"成功 {len(feed)} 条" if feed is not None else "失败"
@@ -167,13 +170,14 @@ def process(items):
             row["image"] = ""
 
 
-def edition(day, items, status):
+def edition(day, items, status, industry):
     focus = sum(r["important"] for r in items)
     lines = ["# 全球工业设计情报 · " + day, NAV,
-             f"今日收录 **{len(items)}** 条 · 重点研究 **{focus}** 条 · [全部评分](archive/{day}.md)",
+             f"综合情报 **{len(items)}** 条 · [大暖通 **{len(industry)}** 条](#{hvac.TITLE}) · 重点研究 **{focus}** 条 · [全部评分](archive/{day}.md)",
              "> AI 初稿仅供选题。图像观察可能误判，材料、参数与产品名称请核对原文。"]
+    lines.extend(hvac.section(industry, status))
     if not items:
-        lines.append("本次没有符合筛选条件的新条目。")
+        lines.append("## 综合情报\n\n本期暂无新增综合情报。")
     for i, r in enumerate(items[:8]):
         if i == 0 or i == focus:
             lines.append("## 重点研究" if r["important"] else "## 快讯")
@@ -203,12 +207,13 @@ def save_json(path, value):
     path.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n")
 
 
-def publish(folder, day, items, status, seen):
+def publish(folder, day, items, status, seen, industry):
     archive = folder / "archive"
     archive.mkdir(exist_ok=True)
     save_json(archive / f"{day}.json", items)
     save_json(folder / "seen.json", seen)
-    report = edition(day, items, status)
+    hvac.archive(folder, day, industry)
+    report = edition(day, items, status, industry)
     if (archive / f"{day}-original.md").exists():
         report += f"\n[查看初版校订稿](archive/{day}-original.md)\n"
     (folder / f"{day}.md").write_text(report)
@@ -230,7 +235,8 @@ def publish(folder, day, items, status, seen):
     library.build(folder, all_items, day)
     days = sorted(folder.glob("????-??-??.md"), reverse=True)
     home = ["# 工业设计日报", "", NAV, "", f"## [最新一期 · {day}]({day}.md)", "",
-            f"收录 {len(items)} 条，重点研究 {sum(r['important'] for r in items)} 条。", ""]
+            f"综合情报 {len(items)} 条，重点研究 {sum(r['important'] for r in items)} 条。", "",
+            f"[{hvac.TITLE} · {len(industry)} 条]({day}.md#{hvac.TITLE})", ""]
     home += [f'- [{safe(r["title"])}]({r["url"]})' for r in items if r["important"]]
     home += ["", "## 往期日报", ""] + [f"- [{p.stem}]({p.name})" for p in days[1:]]
     (folder / "README.md").write_text("\n".join(home).strip() + "\n")
@@ -253,9 +259,15 @@ def run(folder=Path("space/radar")):
         source = lookup.get(keys(row)[0], {})
         row.update(summary=source.get("summary", row.get("edited", "")),
                    title_match=bool(category(row["title"])), image=row["image"] or source.get("image", ""))
-    items.extend(select(raw, seen, day, DAILY_LIMIT - len(items)))
+    desk = folder / "hvac" / f"{day}.json"
+    industry = json.loads(desk.read_text()) if desk.exists() else []
+    for row in industry:
+        seen.update({k: day for k in keys(row)})
+    hvac.update(raw, industry, seen, day, keys)
+    general = [r for r in raw if r["channel"] != "大暖通"]
+    items.extend(select(general, seen, day, DAILY_LIMIT - len(items)))
     process(items)
-    publish(folder, day, items, status, seen)
+    publish(folder, day, items, status, seen, industry)
     print(f"{day} 归档 {len(items)} · 重点 {sum(r['important'] for r in items)} · "
           f"视觉 {sum(bool(r['visual']) for r in items)} · AI评分 {sum(r['ai'] is not None for r in items)}")
 
