@@ -17,9 +17,9 @@ APPLE = b"""<feed xmlns="http://www.w3.org/2005/Atom">
 <link href="https://example.com/forged"/></entry></feed>"""
 AWARD = b"""<rss><channel>
 <item><title>IDEA awards</title><pubDate>Sat, 20 Jun 2026 08:00:00 GMT</pubDate>
-<link>https://www.idsa.org/awards</link></item>
+<link>https://good-design.org/awards</link></item>
 <item><title>Jobs</title><pubDate>Sat, 20 Jun 2026 08:00:00 GMT</pubDate>
-<link>https://www.idsa.org/jobs</link></item></channel></rss>"""
+<link>https://good-design.org/jobs</link></item></channel></rss>"""
 
 
 class TestChannels(unittest.TestCase):
@@ -31,12 +31,13 @@ class TestChannels(unittest.TestCase):
 
     @patch("sources.get", return_value=AWARD)
     def test_awards(self, _):
-        items = sources.official("IDSA · IDEA", NOW)
+        items = sources.official("Good Design Australia", NOW)
         self.assertEqual([x["title"] for x in items], ["IDEA awards"])
         self.assertEqual(items[0]["channel"], sources.AWARD)
 
     @patch("sources.get", return_value=b"""
         <a href="/en/news/press/123">2026.7.1 Good Design award winners</a>
+        <a href="/en/news/press/2">2026.7.1 Website maintenance</a>
         <a href="/en/news/press/1">Good Design Award archives</a>
         <a href="/en/news/press/2">2026/07/19 Upcoming exhibition</a>""")
     def test_japan(self, _):

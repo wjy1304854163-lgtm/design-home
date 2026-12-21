@@ -82,19 +82,32 @@ def release():
     gc.collect()
 
 
+def appearance(caption):
+    """Retain visible attributes only. SmolVLM may misidentify objects and materials."""
+    attributes = {
+        "black": "黑色", "white": "白色", "silver": "银色", "gold": "金色", "red": "红色",
+        "green": "绿色", "yellow": "黄色", "blue": "蓝色", "gray": "灰色", "grey": "灰色",
+        "brown": "棕色", "orange": "橙色", "pink": "粉色", "purple": "紫色",
+        "rectangular": "矩形", "circular": "圆形", "oval": "椭圆形", "cylindrical": "圆柱形",
+        "curved": "弧线", "rounded": "圆角", "transparent": "透明", "striped": "条纹",
+    }
+    tags = dict.fromkeys(attributes[w] for w in re.findall(r"[a-z]+", caption.lower()) if w in attributes)
+    return "、".join(tags)
+
+
 def describe(image):
     import torch
     processor, model = _load()
     messages = [{"role": "user", "content": [
         {"type": "image"},
-        {"type": "text", "text": "In one sentence, describe the main object's visible shape, colors and parts. Do not guess its materials or function."},
+        {"type": "text", "text": "List the visible colors and basic geometric shapes in this image. Only use English color and shape words."},
     ]}]
     prompt = processor.apply_chat_template(messages, add_generation_prompt=True, tokenize=False)
     inputs = processor(text=prompt, images=[image], return_tensors="pt")
     with torch.inference_mode():
         output = model.generate(**inputs, do_sample=False, max_new_tokens=60)
     caption = processor.batch_decode(output[:, inputs.input_ids.shape[1]:], skip_special_tokens=True)[0]
-    return " ".join(caption.split())[:360]
+    return appearance(caption)
 
 
 def _failure(error):

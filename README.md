@@ -8,3 +8,5 @@ designer ocean
 ## [全球工业设计日报](space/radar/)
 
 每天北京时间 08:17 自动采集 · [运行说明](radar/)
+
+[全部资料](space/radar/archive/) · [竞品数据库](space/radar/competitors/) · [设计灵感库](space/radar/inspiration/) · [月度设计趋势](space/radar/monthly/)

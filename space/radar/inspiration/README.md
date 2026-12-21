@@ -14,7 +14,7 @@
 
 [查看产品图](https://www.designboom.com/twitterimages/uploads/2026/12/through-everything-999-one-piece-sunglass-3d-print-magnetic-temple-tips-sweet-n-savoury-studio-designboom-1200-1.jpg)
 
-**图像观察**　The main object is a circular object with a cross-like shape. It is made of metal and has a black and white color.
+**图像观察**　圆形、黑色、白色
 
 **设计解读**　这款 3D 打印太阳镜取消了铰链，可借磁力闭合成环。值得验证反复弯折后的疲劳寿命，以及挂在包带上时的抗脱落能力。
 
@@ -24,6 +24,6 @@
 
 [查看产品图](https://www.yankodesign.com/images/design_news/2026/12/this-modular-linux-tablet-is-designed-to-swap-its-processor-instead-of-replacing-everything/mnt-reform-mnt-vector-tablet-11.jpg)
 
-**图像观察**　The main object is a phone. It is black in color. It has silver edges and a silver border.
+**图像观察**　黑色、银色
 
-**设计解读**　设计要点：模块化处理器设计，便于更换损坏部件。 研究问题： 1. 如何评估模块化处理器设计对用户交互的影响，包括单手操作的便利性和误触率？ 2. 模块化设计是否能显著提高维修效率，并减少整体设备替换需求？
+**设计解读**　这款 Linux 平板把处理器做成可更换模块，后盖可打开以接触主板。值得比较独立模块和一体化主板的拆装耗时、连接可靠性与备件成本。

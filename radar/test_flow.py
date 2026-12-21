@@ -60,3 +60,16 @@ class Flow(unittest.TestCase):
         self.assertIn("Modular chair", json.loads(req.data)["content"]["text"])
         with self.assertRaises(ValueError):
             notify.deliver("https://example.org/", "repo", "2026-12-22", [])
+
+
+class Quality(unittest.TestCase):
+    def test_visual_tags(self):
+        self.assertEqual(daily.research.appearance("A black phone made of metal. Silver edge."),
+                         "黑色、银色")
+        self.assertEqual(daily.research.appearance("It is a phone."), "")
+
+    def test_guarded_summary(self):
+        note = "**设计要点：** 重量为120克。 **研究问题：** 1. 如何测试？ 2. 为什么？"
+        self.assertEqual(daily.editor.concise(note, {"标题": "lamp"}), "如何测试？")
+        self.assertEqual(daily.editor.concise(note, {"标题": "120g lamp"}), "重量为120克。 如何测试？")
+        self.assertIn("模块", daily.editor.lens(dict(sample(1), tech=[])))

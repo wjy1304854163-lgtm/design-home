@@ -26,12 +26,13 @@ SOURCES = {
     "AXIS": "https://www.axismag.jp/feed",
 }
 CATEGORIES = {
+    "展览与活动": r"exhibitions?\b|设计展|展示会",
     "材料与制造": r"material|recycl|bioplastic|3d.print|fabrication|素材|成形|材料|工艺|制造",
     "出行": r"vehicle|automotive|bike|mobility|scooter|electric car|\bvan\b|自動車|汽车|骑行|出行",
-    "硬件与交互": r"robot|device|phone|camera|audio|wearable|gadget|keyboard|speaker|headphone|watch|"
+    "硬件与交互": r"robot|device|phone|camera|audio|wearable|gadget|keyboard|speaker|headphone|watch|usb-c|"
               r"\b(?:tv|tablet|galaxy|hardware|display|headset|macbook|ipad|airpods|monitor)\b|ロボット|硬件|设备|相机|手机|机器人|交互",
     "日用产品": r"packaging|appliance|kitchen|tool|bottle|glasses|vacuum|fridge|パッケージ|包装|家电|日用",
-    "家具与照明": r"furniture|chair|stool|lamp|lighting|sofa|desk|家具|照明|灯具",
+    "家具与照明": r"furniture|chair|stool|lamp|lighting|sofa|desk|\btable\b|家具|照明|灯具",
     "设计评选": r"design award|design competition|design winners|设计奖|デザイン賞",
 }
 TZ = timezone(timedelta(hours=8))
@@ -147,6 +148,9 @@ def process(items):
                 row["note"] = ""
     research.release()
     items.sort(key=lambda r: r["important"], reverse=True)
+    for row in items[:8]:
+        if row["channel"] == "国际奖项" and not row["important"] and not row["note"]:
+            row["note"] = "奖项动态。建议核对评审意见与获奖作品的实测表现，避免将奖项直接等同于产品性能。"
     missing = [row for row in items[:8] if not row["note"] and not row.get("edited")]
     if missing:
         try:
@@ -187,8 +191,8 @@ def edition(day, items, status):
             if r["tech"]:
                 lines.append("**技术线索 · 原文摘录**\n\n" + "\n".join("> " + safe(s) for s in r["tech"]))
             if r["visual"]:
-                lines.append("**图像观察 · AI**　" + safe(r["visual"]))
-            lines.append("**验证方向**　" + editor.LENSES[r["category"]])
+                lines.append("**画面色彩与形态 · AI 推测**　" + safe(r["visual"]))
+            lines.append("**验证方向**　" + editor.lens(r))
             lines.append("处理状态 · " + safe(r["status"]))
     lines.append("<details><summary>各来源采集状态（去重前）</summary>\n\n" +
                  "\n".join(f"- {safe(k)} · {safe(v)}" for k, v in status.items()) + "\n\n</details>")
@@ -204,7 +208,10 @@ def publish(folder, day, items, status, seen):
     archive.mkdir(exist_ok=True)
     save_json(archive / f"{day}.json", items)
     save_json(folder / "seen.json", seen)
-    (folder / f"{day}.md").write_text(edition(day, items, status))
+    report = edition(day, items, status)
+    if (archive / f"{day}-original.md").exists():
+        report += f"\n[查看初版校订稿](archive/{day}-original.md)\n"
+    (folder / f"{day}.md").write_text(report)
     table = [f"# 资料库 · {day}", "", f"[当天日报](../{day}.md) · [评分方法](../../../radar/)", "",
              "| 分流 | 总分 | AI / 50 | 依据 | 类别 | 标题 | 来源 | 发布日 |", "|---|---:|---:|---|---|---|---|---|"]
     for r in items:

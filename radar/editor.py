@@ -7,6 +7,7 @@ from web import clean
 
 MODEL = "Qwen/Qwen2.5-1.5B-Instruct"
 LENSES = {
+    "展览与活动": "展陈如何让参观者体验产品的结构与操作？可以记录首次上手耗时。",
     "材料与制造": "工艺与结构寿命，如何做疲劳或拆装测试？",
     "出行": "空间利用与人机尺寸，如何验证进出和收纳的便利性？",
     "硬件与交互": "实体控件、握持与反馈，如何验证单手操作和误触率？",
@@ -86,6 +87,39 @@ def rank(items):
         row["reason"] = "、".join(factors) or "摘要相关"
 
 
+def lens(item):
+    """Choose a test method from the product mechanism before falling back to category."""
+    text = " ".join([item["title"], *item["tech"]])
+    for pattern, question in [
+        (r"modular|repair|upgrade|模块|维修", "让用户独立更换一个模块，记录耗时、工具数和装回后首次启动的成功率。"),
+        (r"magnet|磁吸", "对比不同闭合方式在振动和拉扯下的脱落率，再测单手打开所需的力。"),
+        (r"fold|hinge|折叠", "重复开合后，连接处的间隙和操作阻力如何变化？"),
+        (r"recycl|再生|回收", "拆分不同材料需要几步？记录拆解时间及受损零件数。"),
+    ]:
+        if re.search(pattern, text, re.I):
+            return question
+    return LENSES[item["category"]]
+
+
+def concise(note, row):
+    """Drop unsupported figures and verbose continuations in generated text."""
+    text = clean(note).replace("**", "")
+    if not re.search("[一-龥]", text) or "http" in text:
+        return ""
+    evidence = json.dumps(row, ensure_ascii=False)
+    parts = []
+    for sentence in re.findall(r"[^。！？!?]+[。！？!?]", text):
+        sentence = re.sub(r"^(?:设计要点|研究问题|摘要|设计研究问题)[：:]\s*(?:1[.、]\s*)?", "", sentence.strip())
+        if not sentence or len(sentence) > 110:
+            continue
+        if any(n not in evidence for n in re.findall(r"\d+(?:\.\d+)?", sentence)):
+            continue
+        parts.append(sentence)
+        if sentence.endswith(("？", "?")) or len(parts) == 2:
+            break
+    return " ".join(parts)
+
+
 def analyze(items):
     """Fuse visual observations, original passages and technical details in the editor."""
     import torch
@@ -97,7 +131,7 @@ def analyze(items):
             row = {"标题": item["title"], "摘要": item["summary"][:280]}
             if item["important"]:
                 row.update(正文片段=item.get("text", "")[:500], 原文证据=item["tech"],
-                           图片观察仅供参考=item["visual"], 研究方向=LENSES[item["category"]])
+                           图片观察仅供参考=item["visual"], 研究方向=lens(item))
             rows.append(row)
         instruction = ("你是工业设计师，用简体中文。先写一句具体的设计要点，再提出一个可测试的研究问题。"
                        "有研究方向时结合原文说明设计取舍。不能凭图片推断材质或参数。"
@@ -105,7 +139,6 @@ def analyze(items):
         batch = inputs(tokenizer, instruction, rows)
         with torch.inference_mode():
             output = model.generate(**batch, do_sample=False, max_new_tokens=155)
-        for note in tokenizer.batch_decode(output[:, batch.input_ids.shape[1]:], skip_special_tokens=True):
-            note = clean(note)
-            notes.append(note[:240] if re.search("[一-龥]", note) and "http" not in note else "")
+        texts = tokenizer.batch_decode(output[:, batch.input_ids.shape[1]:], skip_special_tokens=True)
+        notes.extend(concise(note, row) for note, row in zip(texts, rows, strict=True))
     return notes

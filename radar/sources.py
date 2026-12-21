@@ -23,7 +23,6 @@ FEEDS = {
     "Samsung Global": (BRAND, "https://news.samsung.com/global/feed/"),
     "Good Design Australia": (AWARD, "https://good-design.org/feed/"),
     JAPAN: (AWARD, "https://www.g-mark.org/en/news"),
-    "IDSA · IDEA": (AWARD, "https://www.idsa.org/feed/"),
 }
 PRODUCT = re.compile(
     r"\b(?:design|hardware|display|screen|robot\w*|appliance\w*|vacuum|fridge|refrigerator|"
@@ -75,6 +74,8 @@ def japan_news(url, now):
             continue
         title = clean(label)[:180]
         date = dated(value, now, 30)
+        if re.search(r"メンテナンス|休業|システム障害|maintenance|office closure", title, re.I):
+            continue
         if date and len(title) > 10:
             results[href] = dict(channel=AWARD, source=JAPAN, date=date, title=title,
                                  url=href, summary="")
