@@ -1,0 +1,27 @@
+name: Industrial Design Radar
+on:
+  schedule:
+    - cron: '17 0 * * *'
+  workflow_dispatch:
+concurrency: industrial-design-radar
+permissions:
+  contents: write
+  models: read
+jobs:
+  daily:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 radar/daily.py
+        env:
+          GH_MODELS_TOKEN: ${{ github.token }}
+      - name: Archive report
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add space/radar
+          git diff --cached --quiet && exit 0
+          git commit -m "更新工业设计日报"
+          git push origin HEAD:main
