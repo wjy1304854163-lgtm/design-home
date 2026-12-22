@@ -18,16 +18,16 @@ NEWS = {
     "海外家用空调资讯": ("海外", "en-US", "US", "en", '("wall mounted" OR "floor standing" OR "high wall") "air conditioner"'),
     "印度家用空调资讯": ("海外", "en-IN", "IN", "en-IN", '("tower AC" OR "floor standing AC" OR "wall mounted AC" OR "hi-wall AC")'),
     "日本家用空调资讯": ("海外", "ja", "JP", "ja", '("壁掛形" OR "壁掛け") エアコン'),
-    "韩国家用空调资讯": ("海外", "ko", "KR", "ko", '("스탠드 에어컨" OR "벽걸이 에어컨")'),
+    "中国空调柜机资讯": ("国内", "zh-CN", "CN", "zh-Hans", '空调 (柜机 OR 立柜式 OR 柜式) (新品 OR 发布 OR 上市 OR 评测)'),
 }
 CATALOGS = {
     "海尔中国": ("国内", "https://www.haier.com/air_conditioners/"),
-    "海尔巴基斯坦": ("海外", "https://www.haier.com/pk/air-conditioners/"),
+    "海尔中国产品": ("国内", "https://www.haier.com/air_conditioners/20250219_256341.shtml"),
     "海尔印度": ("海外", "https://www.haier.com/in/air-conditioners/"),
     "三菱电机澳大利亚": ("海外", "https://www.mitsubishielectric.com.au/products/residential/air-conditioners/"),
     "大金澳大利亚": ("海外", "https://www.daikin.com.au/our-product-range/split-system-air-conditioning"),
     "大金英国": ("海外", "https://www.daikin.co.uk/en_gb/product-group/air-to-air-heat-pumps.html"),
-    "海尔孟加拉国": ("海外", "https://www.haier.com/bd/air-conditioners/"),
+
 }
 AC = re.compile(r"空调|空調|air[ -]?condition|mini[ -]?split|\bACs?\b|エアコン|에어컨|KFR?D?[-–]\d", re.I)
 MODELS = re.compile(r"KFR?D?[-–]\d+[A-Z]*(GW|LW)", re.I)
@@ -53,7 +53,7 @@ def kind(title, summary=""):
 
 def news(name, now):
     region, lang, country, edition, query = NEWS[name]
-    url = ("https://news.google.com/rss/search?q=" + quote(query + " when:7d")
+    url = ("https://news.google.com/rss/search?q=" + quote(query + " when:30d")
            + f"&hl={lang}&gl={country}&ceid={country}:{edition}")
     feed = ET.fromstring(get(url))
     if feed.tag != "rss":
@@ -63,7 +63,7 @@ def news(name, now):
         title = clean(node.findtext("title") or "")
         source = clean(node.findtext("source") or name)
         title = title.removesuffix(" - " + source)
-        stamp = dated(node.findtext("pubDate") or "", now, 7)
+        stamp = dated(node.findtext("pubDate") or "", now, 30)
         link = normalized(node.findtext("link"))
         tag = kind(title)
         if tag and stamp and link:
@@ -76,17 +76,15 @@ def catalog(name, now, diagnostic=False):
     region, url = CATALOGS[name]
     soup = BeautifulSoup(get(url), "html.parser", from_encoding="utf-8")
     if diagnostic:
-        plain = " ".join(soup.stripped_strings)
-        matches = re.findall(r".{0,25}(?:KFR-|wall.mount|high.wall|floor.stand|HSU-|HPU-|\bwall air|\btower AC).{0,55}",plain, re.I)
-        if matches and name not in ("海尔印度","海尔巴基斯坦"):
-            notice(f"{name} {len(matches)} tokens " + " ; ".join(matches[:3]))
-        if name=="海尔巴基斯坦":
-            for code in ("hsu-", "hpu-"):
-                detail = next(a["href"] for a in soup.select("a[href]") if code in a["href"].lower())
-                sub = BeautifulSoup(get(urljoin(url,detail)), "html.parser", from_encoding="utf-8")
-                context = " ".join(sub.stripped_strings)
-                words = re.findall(r".{0,30}(?:wall|floor|HSU-|HPU-|type:).{0,45}",context, re.I)
-                notice(f"{name} {code} " + " ; ".join(words[:7]))
+        links = [a for a in soup.select("a[href]") if re.search("msz|wall|split-system-air-conditioning/|air_conditioners/|KFR", a["href"]+a.get_text(),re.I)]
+        if name.startswith("海尔中国"):
+            notice(name+" "+" ".join(soup.stripped_strings)[0:260] + " "+" / ".join(str(a.get("href"))[-60:] for a in links[:8]))
+            if name=="海尔中国":
+                notice(name+" "+" ".join(str(a)[:90] for a in soup.select("a") if "壁挂式空调" in a.get_text() or "柜式空调" in a.get_text())[:450])
+        elif "澳大利亚" in name:
+            notice(name+" " + " / ".join((a.get_text(" ",strip=True)[:44] + " " + a["href"][-55:]) for a in links[-5:]))
+            if links:
+                notice(name+" "+" ".join(links[-1].parent.parent.stripped_strings)[:350])
     rows = {}
     samples = []
     for node in soup.select("a[href]"):
