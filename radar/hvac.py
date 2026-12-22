@@ -3,10 +3,12 @@ import json
 import re
 
 import editor
+import room_ac
 from web import normalized, safe
 
 TITLE = "大暖通行业前沿报告"
-LIMIT = 3
+LIMIT = 4
+AC_SLOTS = LIMIT // 2
 WINDOW = 7
 FEEDS = {
     "Cooling Post": "https://www.coolingpost.com/feed/",
@@ -40,6 +42,9 @@ SIGNAL = re.compile(r"launch|introduc|unveil|prototype|trial|retrofit|pilot|rese
 def topic(title, summary):
     if EXCLUDE.search(title):
         return None
+    model_type = room_ac.kind(title, summary)
+    if model_type:
+        return model_type
     for text in (title, summary):
         for name, (pattern, _) in TOPICS.items():
             if re.search(pattern, text, re.I):
@@ -52,6 +57,8 @@ def excerpt(summary):
 
 
 def question(row):
+    if row.get("topic") in room_ac.TYPES:
+        return room_ac.design_test(row)
     title = row["title"]
     if re.search(r"\b(?:regulations?|rules?|standards?|mandate|ban|legislation)\b|法规|新规|标准", title, re.I):
         return "先核对适用地区、产品范围和生效节点。现有机型哪些需要改型、重新测试或更新能效标识？"
@@ -62,12 +69,21 @@ def question(row):
 
 def update(raw, entries, seen, day, keys):
     """Prefer technical signals and diverse subjects. Keep existing same-day selections."""
-    candidates = []
+    candidates, models = [], []
     for row in raw:
-        tag = topic(row["title"], row["summary"])
+        tag = row.get("topic") or topic(row["title"], row["summary"])
         url = normalized(row["url"])
         if tag and url:
-            candidates.append(dict(row, url=url, topic=tag))
+            pool = models if tag in room_ac.TYPES else candidates
+            pool.append(dict(row, url=url, topic=tag))
+    selected = [r for r in entries if r["topic"] in room_ac.TYPES]
+    slots = min(AC_SLOTS - len(selected), LIMIT - len(entries))
+    for best in room_ac.select(models, selected, seen, keys, slots):
+        entry = {k: best[k] for k in ("topic", "title", "source", "date", "url")}
+        entry.update(summary=excerpt(best["summary"]), note="", region=best.get("region", "地区待核"),
+                     origin=best.get("origin", "新闻"))
+        entries.append(entry)
+        seen.update({k: day for k in keys(entry)})
     while candidates and len(entries) < LIMIT:
         def priority(r):
             return (all(e["topic"] != r["topic"] for e in entries),
@@ -81,7 +97,10 @@ def update(raw, entries, seen, day, keys):
         entry.update(summary=excerpt(best["summary"]), note="")
         entries.append(entry)
         seen.update({k: day for k in keys(best)})
-    missing = [e for e in entries if not e["note"]]
+    entries.sort(key=lambda e: e["topic"] not in room_ac.TYPES)
+    # Do not ask a model to invent a product announcement from a bare Chinese title.
+    missing = [e for e in entries if not e["note"] and
+               (e["topic"] not in room_ac.TYPES or not re.search("[一-龥]", e["title"]))]
     if missing:
         try:
             for row, note in zip(missing, editor.analyze(missing, industry=True), strict=True):
@@ -90,15 +109,27 @@ def update(raw, entries, seen, day, keys):
             print("::warning::HVAC briefing unavailable", type(error).__name__)
 
 
+def share(entries):
+    count = sum(r["topic"] in room_ac.TYPES for r in entries)
+    return f"{count}/{len(entries)}（{count/len(entries):.0%}）" if entries else "暂无收录"
+
+
 def section(entries, status):
     lines = [f"## {TITLE}"]
     if not entries:
-        available = sum(status.get(k, "").startswith("成功") for k in FEEDS)
+        available = sum(status.get(k, "").startswith("成功") for k in [*FEEDS, *room_ac.NEWS, *room_ac.CATALOGS])
         lines.append("本期暂无符合条件的新动态。" if available else "本期行业信源暂不可用，未能核实新增动态。")
         return lines
-    lines.append(f"近 {WINDOW} 天公开报道 · 本期 {len(entries)} 条 · [往期专题](hvac/)")
+    lines.append(f"**挂机与柜机 · {share(entries)}**　[往期专题](hvac/)")
+    if sum(r["topic"] in room_ac.TYPES for r in entries) < AC_SLOTS:
+        lines.append("本期可核实的新机型线索不足 2 条，空余位置优先补充其他暖通动态。")
     for r in entries:
-        lines.extend([f'### {r["topic"]} · [{safe(r["source"])}]({r["url"]}) · {r["date"][:10]}',
+        if r["topic"] in room_ac.TYPES:
+            stamp = "官网机型 · 采集于 " if r["origin"] == "官网机型" else "报道于 "
+            heading = f'{r["region"]} · {r["topic"]}'
+        else:
+            stamp, heading = "", r["topic"]
+        lines.extend([f'### {heading} · [{safe(r["source"])}]({r["url"]}) · {stamp}{r["date"][:10]}',
                       f'**{safe(r["title"])}**'])
         if r["note"]:
             lines.append(safe(r["note"]))
@@ -112,9 +143,9 @@ def archive(folder, day, entries):
     root = folder / "hvac"
     root.mkdir(exist_ok=True)
     (root / f"{day}.json").write_text(json.dumps(entries, ensure_ascii=False, indent=2) + "\n")
-    index = [f"# {TITLE}", "", "[工业设计日报](../) · 每期独立选取最多 3 条近期报道。", ""]
+    index = [f"# {TITLE}", "", "[工业设计日报](../) · 每期最多 4 条，优先为国内外挂机和柜机保留 2 个位置。", ""]
     for path in sorted(root.glob("????-??-??.json"), reverse=True):
         records = json.loads(path.read_text())
         labels = "、".join(dict.fromkeys(r["topic"] for r in records))
-        index.append(f"- [{path.stem}](../{path.stem}.md#{TITLE}) · {labels or '暂无收录'}")
+        index.append(f"- [{path.stem}](../{path.stem}.md#{TITLE}) · 挂机与柜机 {share(records)} · {labels or '暂无收录'}")
     (root / "README.md").write_text("\n".join(index) + "\n")

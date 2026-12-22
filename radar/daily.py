@@ -15,6 +15,7 @@ import editor
 import hvac
 import library
 import research
+import room_ac
 import sources
 from web import clean, get, normalized, safe
 
@@ -67,7 +68,8 @@ def parse(data, source, now):
         title = clean(field("title"))[:180]
         description = field("description") or field("summary") or field("content")
         summary = clean(description)[:320]
-        label = hvac.topic(title, summary) if industry else category(title) or category(summary)
+        label = hvac.topic(title, summary) if industry else (
+            room_ac.kind(title, summary) or category(title) or category(summary))
         if not all([date, url, title, label]):
             continue
         image = next((x.get("url") for x in node if x.get("url") and
@@ -82,6 +84,8 @@ def parse(data, source, now):
 def fetch(pair):
     name, url = pair
     try:
+        if name in room_ac.NEWS or name in room_ac.CATALOGS:
+            return room_ac.fetch(name, datetime.now(TZ))
         return list(parse(get(url), name, datetime.now(TZ)))
     except Exception as error:
         reason = f"HTTP {error.code}" if isinstance(error, HTTPError) else type(error).__name__
@@ -92,7 +96,7 @@ def fetch(pair):
 def collect(now):
     with ThreadPoolExecutor(8) as pool:
         extra = pool.submit(sources.collect, now)
-        channels = SOURCES | hvac.FEEDS
+        channels = SOURCES | hvac.FEEDS | dict.fromkeys([*room_ac.NEWS, *room_ac.CATALOGS])
         feeds = dict(zip(channels, pool.map(fetch, channels.items())))
     rows, status = extra.result()
     for name, feed in feeds.items():
@@ -214,6 +218,8 @@ def publish(folder, day, items, status, seen, industry):
     save_json(folder / "seen.json", seen)
     hvac.archive(folder, day, industry)
     report = edition(day, items, status, industry)
+    if (folder / "hvac" / f"{day}-original.md").exists():
+        report += f"\n[查看暖通专题调整前的完整内容](hvac/{day}-original.md)\n"
     if (archive / f"{day}-original.md").exists():
         report += f"\n[查看初版校订稿](archive/{day}-original.md)\n"
     (folder / f"{day}.md").write_text(report)
@@ -236,7 +242,8 @@ def publish(folder, day, items, status, seen, industry):
     days = sorted(folder.glob("????-??-??.md"), reverse=True)
     home = ["# 工业设计日报", "", NAV, "", f"## [最新一期 · {day}]({day}.md)", "",
             f"综合情报 {len(items)} 条，重点研究 {sum(r['important'] for r in items)} 条。", "",
-            f"[{hvac.TITLE} · {len(industry)} 条]({day}.md#{hvac.TITLE})", ""]
+            f"[{hvac.TITLE} · {len(industry)} 条]({day}.md#{hvac.TITLE}) · "
+            f"挂机与柜机 {hvac.share(industry)}", ""]
     if any(r["important"] for r in items):
         home.extend(["### 综合情报重点研究", ""])
     home += [f'- [{safe(r["title"])}]({r["url"]})' for r in items if r["important"]]

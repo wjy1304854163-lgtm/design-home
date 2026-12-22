@@ -49,7 +49,7 @@ class IndustryTests(unittest.TestCase):
             first = report.read_text()
             daily.run(folder)
             self.assertEqual(report.read_text(), first)
-            self.assertEqual(first.count("行业动态。"), 3)
+            self.assertEqual(first.count("行业动态。"), 4)
             self.assertEqual(first.count("设计快讯。"), 8)
             self.assertEqual(analyze.call_count, 2)
             records = json.loads(next((folder/"hvac").glob("*.json")).read_text())

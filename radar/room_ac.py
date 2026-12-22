@@ -1,6 +1,7 @@
 """Collect dated air-conditioner news and separately labelled model references."""
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
+from itertools import combinations
 import re
 from urllib.parse import quote, urljoin, urlsplit
 
@@ -17,23 +18,19 @@ NEWS = {
     "中国家用空调资讯": ("国内", "zh-CN", "CN", "zh-Hans", '空调 (挂机 OR 柜机 OR 壁挂式 OR 立柜式)'),
     "海外家用空调资讯": ("海外", "en-US", "US", "en", '("wall mounted" OR "floor standing" OR "high wall") "air conditioner"'),
     "印度家用空调资讯": ("海外", "en-IN", "IN", "en-IN", '("tower AC" OR "floor standing AC" OR "wall mounted AC" OR "hi-wall AC")'),
-    "日本家用空调资讯": ("海外", "ja", "JP", "ja", '("壁掛形" OR "壁掛け") エアコン'),
+    "日本家用空调资讯": ("海外", "ja", "JP", "ja", 'エアコン (壁掛形 OR 壁掛け)'),
     "中国空调柜机资讯": ("国内", "zh-CN", "CN", "zh-Hans", '空调 (柜机 OR 立柜式 OR 柜式) (新品 OR 发布 OR 上市 OR 评测)'),
 }
 CATALOGS = {
     "海尔中国": ("国内", "https://www.haier.com/air_conditioners/"),
-    "海尔中国产品": ("国内", "https://www.haier.com/air_conditioners/20250219_256341.shtml"),
     "海尔印度": ("海外", "https://www.haier.com/in/air-conditioners/"),
     "三菱电机澳大利亚": ("海外", "https://www.mitsubishielectric.com.au/products/residential/air-conditioners/"),
-    "大金澳大利亚": ("海外", "https://www.daikin.com.au/our-product-range/split-system-air-conditioning"),
-    "大金英国": ("海外", "https://www.daikin.co.uk/en_gb/product-group/air-to-air-heat-pumps.html"),
-
 }
 AC = re.compile(r"空调|空調|air[ -]?condition|mini[ -]?split|\bACs?\b|エアコン|에어컨|KFR?D?[-–]\d", re.I)
 MODELS = re.compile(r"KFR?D?[-–]\d+[A-Z]*(GW|LW)", re.I)
 HIGH = re.compile(r"挂机|挂壁|壁挂|壁掛|wall[ -]?(?:mount|hung)|hi(?:gh)?[ -]?wall|벽걸이", re.I)
-TOWER = re.compile(r"柜机|柜式|立柜|立式空调|空调立式|落地式空调|floor[ -]?stand|tower (?:air|AC)|스탠드형?\s*에어컨", re.I)
-SKIP = re.compile(r"portable|window (?:unit|air conditioner)|ceiling cassette|移动空调|空调扇|挂机游戏|"
+TOWER = re.compile(r"柜机|柜式|立柜|(?<!独)立式空调|空调立式|落地式空调|floor[ -]?stand|tower (?:air|AC)|스탠드형?\s*에어컨", re.I)
+SKIP = re.compile(r"floor console|portable|window (?:unit|air conditioner)|ceiling cassette|移动空调|空调扇|挂机游戏|"
                   r"바람가림막|커버|风挡|挡风板|空调罩|防尘罩|空调清洗|导风板配件|FAQ|神机|排行榜|十大品牌|二手|优惠券|低至|到手价|补贴后|促销|清洗服务|best .+ deals|discount|rental", re.I)
 
 
@@ -41,11 +38,11 @@ def kind(title, summary=""):
     if SKIP.search(title):
         return None
     for text in (title, title + " " + summary):
-        if not AC.search(text):
+        if not AC.search(text) and not re.search(r"空气机(?:挂机|柜机)", text):
             continue
-        model = MODELS.search(text)
-        if model:
-            return WALL if model[1].upper() == "GW" else FLOOR
+        models = set(m.upper() for m in MODELS.findall(text))
+        if len(models) == 1:
+            return WALL if "GW" in models else FLOOR
         wall, floor = HIGH.search(text), TOWER.search(text)
         if bool(wall) != bool(floor):
             return WALL if wall else FLOOR
@@ -72,61 +69,86 @@ def news(name, now):
     return rows[:20]
 
 
-def catalog(name, now, diagnostic=False):
+def catalog(name, now):
     region, url = CATALOGS[name]
     soup = BeautifulSoup(get(url), "html.parser", from_encoding="utf-8")
-    if diagnostic:
-        links = [a for a in soup.select("a[href]") if re.search("msz|wall|split-system-air-conditioning/|air_conditioners/|KFR", a["href"]+a.get_text(),re.I)]
-        if name.startswith("海尔中国"):
-            notice(name+" "+" ".join(soup.stripped_strings)[0:260] + " "+" / ".join(str(a.get("href"))[-60:] for a in links[:8]))
-            if name=="海尔中国":
-                notice(name+" "+" ".join(str(a)[:90] for a in soup.select("a") if "壁挂式空调" in a.get_text() or "柜式空调" in a.get_text())[:450])
-        elif "澳大利亚" in name:
-            notice(name+" " + " / ".join((a.get_text(" ",strip=True)[:44] + " " + a["href"][-55:]) for a in links[-5:]))
-            if links:
-                notice(name+" "+" ".join(links[-1].parent.parent.stripped_strings)[:350])
     rows = {}
-    samples = []
     for node in soup.select("a[href]"):
         link = normalized(urljoin(url, node["href"]))
-        if not link or link == url or urlsplit(link).hostname != urlsplit(url).hostname:
+        if not link or urlsplit(link).hostname != urlsplit(url).hostname:
             continue
-        img = node.find("img")
-        label = clean(node.get_text(" ", strip=True) or node.get("title") or
-                      (img.get("alt", "") if img else ""))
-        if diagnostic and len(samples)<5 and (AC.search(label) or re.search("air[-_]?con|KFR|HSU-|HSU_|HSU |roomaircon|wall|floor", link+label, re.I)) and (name!="海尔中国" or "KFR" in label.upper() or ".shtml" in link):
-            samples.append(label[:65] + " " + urlsplit(link).path[-60:])
+        path = urlsplit(link).path
+        label = clean(node.get_text(" ", strip=True) or node.get("title") or "")
+        if name == "海尔中国":
+            if not re.fullmatch(r"/air_conditioners/\d+_\d+\.shtml", path):
+                continue
+            if not kind(label):
+                # Product details, unlike category filters, identify the actual indoor unit.
+                page = BeautifulSoup(get(link), "html.parser", from_encoding="utf-8")
+                label = clean(page.title.get_text()) if page.title else ""
+                label = label.split("介绍价格")[0]
+        elif name == "三菱电机澳大利亚":
+            # MSZ is a wall-mounted indoor unit. Exclude MFZ low floor consoles.
+            if not path.startswith("/product/msz-") or not label.startswith("MSZ-"):
+                continue
+            label = "三菱电机壁挂式空调 " + label
+        elif not (path.startswith("/in/air-conditioners/") and path.endswith(".shtml")):
+            continue
         tag = kind(label)
-        if tag and 8 < len(label) <= 220 and re.search(r"\d", label):
+        if tag and 8 < len(label) <= 220:
             rows[link] = dict(title=label, url=link, region=region, topic=tag, date=now.isoformat(),
                               channel="大暖通", source=name, summary="", origin="官网机型")
-
+        if len(rows) == 20:
+            break
     return list(rows.values())
 
 
-def notice(message):
-    print("::notice::" + " ".join(message.split()).replace("%", "%25")[:650])
+def fetch(name, now):
+    return news(name, now) if name in NEWS else catalog(name, now)
 
 
-def collect(now, diagnostic=False):
-    def load(name):
-        try:
-            rows = news(name, now) if name in NEWS else catalog(name, now, diagnostic)
-            if diagnostic and rows and name!="海尔印度":
-                notice(f"{name} {len(rows)} " + " / ".join(x["title"][:75] for x in rows[:7]))
-            return rows, f"成功 {len(rows)} 条"
-        except Exception as e:
-            reason = getattr(e, "code", type(e).__name__)
-            print(f"::warning::{name} {reason}")
-            return [], f"失败 {reason}"
-    names = list(NEWS) + list(CATALOGS)
-    items, status = [], {}
-    with ThreadPoolExecutor(6) as pool:
-        for name, (rows, outcome) in zip(names, pool.map(load, names)):
-            items.extend(rows)
-            status[name] = outcome
-    return items, status
+def select(candidates, selected, seen, keys, slots):
+    """Compare pairs together, so a newer item cannot block a complementary pair."""
+    if slots <= 0:
+        return []
+    available = [r for r in candidates if not any(k in seen for k in keys(r))]
+
+    def priority(group):
+        batch = selected + list(group)
+        markets = {r.get("region") for r in batch} & {"国内", "海外"}
+        return (len(markets), len({r["topic"] for r in batch}),
+                sum(r.get("origin") != "官网机型" for r in group),
+                len({r["source"] for r in batch}),
+                sorted((r["date"] for r in group if r.get("origin") != "官网机型"), reverse=True))
+
+    for size in range(min(slots, len(available)), 0, -1):
+        options = (group for group in combinations(available, size)
+                   if len({k for r in group for k in keys(r)}) == 2 * size)
+        best = max(options, key=priority, default=None)
+        if best:
+            return sorted(best, key=lambda r: r.get("region") != "国内")
+    return []
+
+
+def design_test(row):
+    title = row["title"]
+    if re.search("自清洁|清洗|自己洗|self.clean", title, re.I):
+        return "从用户视角走一遍清洁流程。哪些位置仍需手动拆洗，面板能否单手打开并可靠复位？"
+    if re.search("人感|感知|感应|sensor", title, re.I):
+        return "在客餐厅交界处模拟多人走动，检查传感器遮挡、导风响应延迟及手动接管的可见性。"
+    if row["topic"] == WALL:
+        return "在靠近吊顶的安装位置，实测前盖开启净空和滤网抽取路径，再检查床头位置是否被冷风直吹。"
+    return "把柜机放在客厅墙角，比较进风净距、底座占地和防倾倒固定点，检查远端送风与近端直吹。"
 
 
 if __name__ == "__main__":
-    collect(datetime.now(timezone(timedelta(hours=8))), diagnostic=True)
+    def check(name):
+        try:
+            rows = fetch(name, datetime.now(timezone(timedelta(hours=8))))
+            sample = " / ".join(x["title"][:75] for x in rows[:4])
+            print(f"::notice::{name} {len(rows)} " + sample.replace("%", "%25"))
+        except Exception as error:
+            print(f"::warning::{name}", type(error).__name__)
+
+    with ThreadPoolExecutor(5) as pool:
+        list(pool.map(check, [*NEWS, *CATALOGS]))
