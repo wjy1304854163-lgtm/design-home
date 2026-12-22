@@ -45,6 +45,11 @@ class RoomACTests(unittest.TestCase):
         self.assertEqual(len(ac.select([row, same], [], {}, daily.keys, 2)), 1)
         self.assertFalse(ac.select([row], [], {row['url']: "2026-12-21"}, daily.keys, 2))
 
+    def test_product_card(self):
+        self.assertEqual(ac.product_title("Tower AC 6.4kW HTA24 ₹180000 Add to Compare"),
+                         "Tower AC 6.4kW HTA24")
+        self.assertIn("底座", ac.design_test({"title": "Tower AC Self Clean", "topic": ac.FLOOR}))
+
     @patch("room_ac.get")
     def test_catalog_reference(self, get):
         get.return_value = b'<a href="/product/msz-ln/">MSZ-LN Series</a><a href="/product/mfz/">MFZ</a>'

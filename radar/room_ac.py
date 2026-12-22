@@ -69,10 +69,15 @@ def news(name, now):
     return rows[:20]
 
 
+def product_title(label):
+    return re.split(r"\s*(?:₹|Add to Compare\b|Buy Now\b)", label, flags=re.I)[0].strip()
+
+
 def catalog(name, now):
     region, url = CATALOGS[name]
     soup = BeautifulSoup(get(url), "html.parser", from_encoding="utf-8")
     rows = {}
+    checked = set()
     for node in soup.select("a[href]"):
         link = normalized(urljoin(url, node["href"]))
         if not link or urlsplit(link).hostname != urlsplit(url).hostname:
@@ -82,6 +87,9 @@ def catalog(name, now):
         if name == "海尔中国":
             if not re.fullmatch(r"/air_conditioners/\d+_\d+\.shtml", path):
                 continue
+            if link in checked or len(checked) >= 6:
+                continue
+            checked.add(link)
             if not kind(label):
                 # Product details, unlike category filters, identify the actual indoor unit.
                 page = BeautifulSoup(get(link), "html.parser", from_encoding="utf-8")
@@ -94,6 +102,7 @@ def catalog(name, now):
             label = "三菱电机壁挂式空调 " + label
         elif not (path.startswith("/in/air-conditioners/") and path.endswith(".shtml")):
             continue
+        label = product_title(label)
         tag = kind(label)
         if tag and 8 < len(label) <= 220:
             rows[link] = dict(title=label, url=link, region=region, topic=tag, date=now.isoformat(),
@@ -123,7 +132,7 @@ def select(candidates, selected, seen, keys, slots):
 
     for size in range(min(slots, len(available)), 0, -1):
         options = (group for group in combinations(available, size)
-                   if len({k for r in group for k in keys(r)}) == 2 * size)
+                   if size == 1 or set(keys(group[0])).isdisjoint(keys(group[1])))
         best = max(options, key=priority, default=None)
         if best:
             return sorted(best, key=lambda r: r.get("region") != "国内")
@@ -132,7 +141,7 @@ def select(candidates, selected, seen, keys, slots):
 
 def design_test(row):
     title = row["title"]
-    if re.search("自清洁|清洗|自己洗|self.clean", title, re.I):
+    if row["topic"] == WALL and re.search("自清洁|清洗|自己洗|self.clean", title, re.I):
         return "从用户视角走一遍清洁流程。哪些位置仍需手动拆洗，面板能否单手打开并可靠复位？"
     if re.search("人感|感知|感应|sensor", title, re.I):
         return "在客餐厅交界处模拟多人走动，检查传感器遮挡、导风响应延迟及手动接管的可见性。"
