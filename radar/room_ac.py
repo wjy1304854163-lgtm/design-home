@@ -26,8 +26,6 @@ CATALOGS = {
     "海尔印度": ("海外", "https://www.haier.com/in/air-conditioners/"),
     "三菱电机澳大利亚": ("海外", "https://www.mitsubishielectric.com.au/products/residential/air-conditioners/"),
     "大金澳大利亚": ("海外", "https://www.daikin.com.au/our-product-range/split-system-air-conditioning"),
-    "LG 沙特": ("海外", "https://www.lg.com/sa_en/air-conditioners/floor-standing-air-conditioners/"),
-    "海尔澳大利亚": ("海外", "https://www.haier.com/au/air-conditioning/"),
     "大金英国": ("海外", "https://www.daikin.co.uk/en_gb/product-group/air-to-air-heat-pumps.html"),
     "海尔孟加拉国": ("海外", "https://www.haier.com/bd/air-conditioners/"),
 }
@@ -80,7 +78,8 @@ def catalog(name, now, diagnostic=False):
     if diagnostic:
         plain = " ".join(soup.stripped_strings)
         matches = re.findall(r".{0,25}(?:KFR-|wall.mount|high.wall|floor.stand|HSU-|HPU-|\bwall air|\btower AC).{0,55}",plain, re.I)
-        notice(f"{name} {len(matches)} tokens " + " ; ".join(matches[:5]))
+        if matches and name not in ("海尔印度","海尔巴基斯坦"):
+            notice(f"{name} {len(matches)} tokens " + " ; ".join(matches[:3]))
         if name=="海尔巴基斯坦":
             for code in ("hsu-", "hpu-"):
                 detail = next(a["href"] for a in soup.select("a[href]") if code in a["href"].lower())
@@ -103,8 +102,7 @@ def catalog(name, now, diagnostic=False):
         if tag and 8 < len(label) <= 220 and re.search(r"\d", label):
             rows[link] = dict(title=label, url=link, region=region, topic=tag, date=now.isoformat(),
                               channel="大暖通", source=name, summary="", origin="官网机型")
-    if diagnostic:
-        notice(name + " " + " / ".join(samples))
+
     return list(rows.values())
 
 
@@ -116,7 +114,7 @@ def collect(now, diagnostic=False):
     def load(name):
         try:
             rows = news(name, now) if name in NEWS else catalog(name, now, diagnostic)
-            if diagnostic:
+            if diagnostic and rows and name!="海尔印度":
                 notice(f"{name} {len(rows)} " + " / ".join(x["title"][:75] for x in rows[:7]))
             return rows, f"成功 {len(rows)} 条"
         except Exception as e:
