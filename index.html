@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>造物报价 · 模型打样</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:#16233c;font:14px Arial,"Microsoft YaHei",sans-serif;--b:#275ff2;--l:#e3e8f0}header,section,dialog{background:white;border:1px solid var(--l)}main,nav{width:min(1180px,94%);margin:auto}nav,.row,button,.brand{display:flex;align-items:center;gap:10px}nav{height:70px;gap:24px}.brand{font-size:20px;font-weight:bold;margin-right:28px}.push{margin-left:auto}button,select,input,textarea{font:inherit;color:inherit;border:1px solid #dbe1ec;border-radius:7px;background:white;padding:9px 13px;min-width:0}button,select{cursor:pointer}button{justify-content:center;white-space:nowrap;font-weight:500}button:hover,input:hover,select:hover{border-color:var(--b);color:var(--b)}:focus-visible{outline:2px solid #8caaff}.primary,.primary:hover{background:var(--b);color:white;border-color:transparent}.plain,nav button.tab{background:none;border:0;color:#66738a;padding:7px}nav button.tab{height:100%;border-radius:0;font-size:15px}nav .tab.active{color:var(--b);box-shadow:inset 0 -3px var(--b);font-weight:bold}svg{flex:none}small,.muted,label{color:#718099;font-size:13px}h1{font-size:27px;margin:0}h2{font-size:17px;margin:0;display:flex;align-items:center;gap:9px}h2 svg,.blue{color:var(--b)}.title{margin:30px 0 22px}section{border-radius:14px;margin-bottom:18px;overflow:hidden;box-shadow:0 3px 9px #20345c04}.hero{background:linear-gradient(105deg,#fff 45%,#e5eeff);position:relative;padding:23px 26px}.art{position:absolute;right:0;top:0;height:100%;width:33%;pointer-events:none}.hero strong{font-size:21px}.tag{background:#e8efff;color:#285de1;padding:4px 9px;border-radius:5px;font-size:12px}.stats{display:flex;margin:22px 0 0;gap:4%}.stats div{min-width:12%;border-right:1px solid var(--l);padding-right:2%}.stats div:last-child{border:none}.stats b{display:block;margin-top:7px;font-size:15px}.pad{padding:19px 24px}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;white-space:nowrap;text-align:left;font-variant-numeric:tabular-nums}th,td{padding:13px 9px;border-block:1px solid #edf0f5}th{background:#f7f9fc;font-weight:500;color:#627089;font-size:13px}td:first-child,th:first-child{padding-left:24px}td:last-child{padding-right:20px}td input{width:100%;padding:8px 4px;border-color:transparent;background:transparent}td input:focus{background:white}tr:hover{background:#fafbff}.num{text-align:right}input[type=number]{appearance:textfield}input::-webkit-inner-spin-button{display:none}.total{font-size:26px;color:var(--b)}.bottom{display:grid;grid-template-columns:1fr 360px;gap:35px}.sum{display:flex;justify-content:space-between;align-items:center;margin:12px 0}.sum input{width:110px;padding:6px}.line{border-top:1px solid var(--l);padding-top:16px}textarea{width:100%;height:105px;margin-top:15px;resize:vertical;line-height:1.8}dialog{width:min(450px,94%);border-radius:15px;padding:25px}dialog::backdrop{background:#10204160}label{display:block;margin:15px 0}label input{display:block;width:100%;margin-top:6px}#saved{color:#64748b;font-size:13px}.danger{color:#c33445}select{max-width:200px}footer{text-align:center;margin:24px;color:#77849a;font-size:12px}
+@media(max-width:850px){.art,#saved{display:none}.row,nav{flex-wrap:wrap}nav{height:auto;padding:12px 0;gap:6px}.brand{width:100%}.stats{flex-wrap:wrap;gap:18px}.stats div{width:44%}.bottom{grid-template-columns:1fr;gap:6px}.pad,.hero{padding:15px}.title h1{width:100%;font-size:23px}.title{margin:18px 0}.title .push{margin:0}button,select{padding:8px;font-size:13px}}
+@media print{header,button,footer,.art,.hide{display:none!important}body{background:white}main{width:100%}.scroll,section{overflow:visible}table{font-size:11px;white-space:normal}td,th{padding:5px;overflow-wrap:anywhere}.bottom{display:block}section{break-inside:avoid}select,input{border:0;appearance:none} @page{size:A4 landscape}}
+</style>
+<header><nav id="nav"></nav></header><main id="app"></main><dialog id="modal"><form id="form"></form></dialog>
+<script>
+const $=id=>document.getElementById(id), key='prototype-bids-v1'
+const paths={layers:'M2 7L12 2L22 7L12 12Z M2 12L12 17L22 12M2 17L12 22L22 17',plus:'M12 5V19M5 12H19',down:'M12 3V15M7 10L12 15L17 10M4 15V21H20V15',edit:'M4 16L17 3L21 7L8 20L3 21Z M14 6L18 10',trash:'M3 6H21M9 6V3H15V6M6 6L7 21H17L18 6M10 10V17M14 10V17',list:'M4 3H20V21H4Z M8 8H16M8 12H16M8 16H13',chart:'M3 4V21H22M8 16V10M13 16V5M18 16V8',print:'M6 8V3H18V8M6 17H3V8H21V17H18M6 14H18V21H6Z'}
+const icon=n=>'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="'+paths[n]+'"/></svg>'
+const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const money=n=>'¥ '+(n/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})
+const art=`<svg class="art" viewBox="0 0 350 160" fill="none" stroke="#5988ef" stroke-width=".85">
+<defs><pattern id="grid" width="48" height="24" patternUnits="userSpaceOnUse"><path d="M0 0L48 24M0 24L48 0" opacity=".22"/></pattern>
+<g id="part"><rect width="120" height="85" rx="15" fill="#accaff"/><rect y="-6" x="-6" width="120" height="85" rx="15" fill="#eef5ff"/><rect x="2" y="2" width="104" height="69" rx="10"/>${[[11,11],[96,11],[11,62],[96,62]].map(([x,y])=>'<circle cx="'+x+'" cy="'+y+'" r="3" fill="#aac8ff"/>').join('')}</g></defs>
+<rect width="100%" height="100%" fill="url(#grid)"/><path d="M82 71V129M263 61V120M36 92L191 158M115 8L310 93" stroke-dasharray="4 4"/>
+${[64,39,12].map((y,i)=>'<g transform="matrix(.9 .42 -.9 .42 157 '+y+')"><use href="#part"/>'+(i===2?'<circle cx="54" cy="36" r="29"/><circle cx="54" cy="36" r="24" fill="#d0e3ff"/>'+Array.from({length:9},(_,j)=>'<path d="M'+(38+j*4)+' 25v22" stroke-width="2"/>').join(''):'')+'</g>').join('')}
+<path d="M260 134l40 -19m-38 14l-4 7 9 -1m24 -19l10 -2 -5 8"/></svg>`
+const sample={name:'桌面空气净化器 · 外观样机',code:'RFQ-001',date:'',owner:'工业设计部',note:'按确认的 3D 图纸加工，颜色及光泽度以签样色板为准。\n报价请包含装配及包装，交期自图纸确认后起算。',items:[
+['上盖组件','ABS','CNC 加工','细砂哑光喷漆',2],['机身外壳','ABS','CNC 加工','白色烤漆',2],['出风格栅','尼龙 PA12','SLS 3D 打印','喷砂染色',2],['显示面板','透明 PC','CNC 加工','背喷黑 + 丝印',2],['底座','铝合金 6061','CNC 加工','喷砂阳极氧化',2]],
+vendors:[{name:'供应商 A',days:10,tax:13,fee:80,prices:[680,1250,420,320,560]},{name:'供应商 B',days:12,tax:13,fee:100,prices:[650,1180,460,290,510]}],demo:true}
+let db={projects:[sample],i:0},compare=false,v=0,saved=true
+try{db=JSON.parse(localStorage.getItem(key))||db}catch{saved=false}
+const project=()=>db.projects[db.i],vendor=()=>project().vendors[v]
+function save(){try{localStorage.setItem(key,JSON.stringify(db));saved=true}catch{saved=false}
+$('saved').textContent=saved?'✓ 已保存到本机':'保存失败，请导出'}
+function calc(a){
+ const lines=project().items.map((r,i)=>a.prices[i]===''?null:Math.round(a.prices[i]*100)*r[4])
+ const base=lines.reduce((x,y)=>x+y,0)+Math.round(a.fee*100),tax=Math.round(base*Math.round(a.tax*100)/10000)
+ return {lines,base,tax,total:lines.includes(null)?null:base+tax}
+}
+const fmt=n=>n===null?'待报价':money(n)
+const cols=['零件名称','材料','制作工艺','表面处理','数量 (件)']
+function options(arr,i){return arr.map((a,j)=>`<option value="${j}" ${i===j?'selected':''}>${esc(a.name)}</option>`).join('')}
+function render(){
+ const p=project(),a=vendor()
+ $('nav').innerHTML=`<div class="brand"><span style="display:grid;place-items:center;background:#275ff2;color:white;border-radius:10px;width:35px;height:35px">${icon('layers')}</span>造物报价</div>
+ <button class="tab ${compare?'':'active'}" onclick="compare=false;render()">${icon('list')}报价工作台</button><button class="tab ${compare?'active':''}" onclick="compare=true;render()">${icon('chart')}供应商比价</button><span id="saved" class="push"></span><button onclick="edit('new')">${icon('plus')}新建项目</button>`
+ $('app').innerHTML=`<div class="row title"><h1>${compare?'供应商比价':'模型打样报价单'}</h1><span class="push"></span><button onclick="download(true)">${icon('down')}空白询价单</button><button onclick="printSheet()">${icon('print')}打印</button><button class="primary" onclick="download(false)">${icon('down')}${compare?'导出比价表':'导出报价单'}</button></div>
+ <section class="hero">${art}<div class="row"><strong>${esc(p.name)}</strong>${p.demo?'<span class="tag">示例项目</span>':''}<button class="plain" aria-label="编辑项目" onclick="edit('project')">${icon('edit')}</button></div>
+ <div class="stats">${[['询价编号',p.code],['询价部门',p.owner],['报价截止',p.date||'未设置'],['打样数量',p.items.length+' 款 / '+p.items.reduce((s,r)=>s+r[4],0)+' 件']].map(([k,val])=>'<div><small>'+k+'</small><b>'+esc(val||'—')+'</b></div>').join('')}</div></section>
+ ${db.projects.length>1?'<div class="row hide" style="margin-bottom:14px">切换项目<select onchange="db.i=+this.value;v=0;render()">'+options(db.projects,db.i)+'</select></div>':''}
+ <section><div class="row pad"><h2>${icon(compare?'chart':'layers')}${compare?'报价对比':'打样明细'}</h2><span class="push"></span>
+ ${compare?'':`<select aria-label="当前供应商" onchange="v=+this.value;render()">${options(p.vendors,v)}</select><button class="plain" onclick="edit('vendor')">${icon('edit')}${a.days||'—'} 天</button>`}
+ <button class="blue" onclick="edit('add')">${icon('plus')}添加供应商</button></div>
+ ${compare?ranking():sheet()}</section>`
+ save()
+}
+function ranking(){
+ const rows=project().vendors.map((a,i)=>({...calc(a),a,i})).sort((x,y)=>(x.total??Infinity)-(y.total??Infinity))
+ return `<div class="scroll"><table><tr>${['供应商','交期 (天)','未税合计','税额','含税总价',''].map(x=>'<th>'+x+'</th>').join('')}</tr>${rows.map(({a,i,total,base,tax})=>`<tr><td>${esc(a.name)}</td><td>${a.days||'—'}</td><td>${total===null?'—':money(base)}</td><td>${total===null?'—':money(tax)}</td><td><b>${fmt(total)}</b> ${total!==null&&total===rows[0].total&&rows.filter(r=>r.total!==null).length>1?'<span class="tag">最低价</span>':''}</td><td><button onclick="v=${i};compare=false;render()">查看明细</button></td></tr>`).join('')}</table></div><div class="pad muted">按含税总价升序排列，缺少单价的供应商不参与最低价评选。</div>`
+}
+function field(val,id,title,num=false,min=0,max=9999999){
+ return `<input aria-label="${title}" data-id="${id}" value="${esc(val)}" ${num?'type="number" class="num" min="'+min+'" max="'+max+'" step="'+(min?1:0.01)+'"':'maxlength="80"'} ${id.startsWith('price')?'placeholder="待填"':'required'}>`
+}
+function sheet(){
+ const p=project(),a=vendor(),c=calc(a)
+ return `<div class="scroll"><table style="min-width:900px;table-layout:fixed"><colgroup>${[5,16,14,16,16,9,10,10,4].map(w=>'<col style="width:'+w+'%">').join('')}</colgroup><tr>${['#',...cols,'未税单价 (¥)','小计 (¥)',''].map((x,i)=>'<th class="'+(i>=5?'num':'')+'">'+x+'</th>').join('')}</tr>
+ ${p.items.map((r,i)=>`<tr><td class="muted">${String(i+1).padStart(2,'0')}</td>${r.map((val,j)=>'<td>'+field(val,i+':'+j,cols[j],j===4,j===4?1:0,9999)+'</td>').join('')}<td>${field(a.prices[i],'price:'+i,'未税单价',true)}</td><td class="num"><b>${fmt(c.lines[i]).replace('¥ ','')}</b></td><td><button class="plain" aria-label="删除零件" onclick="removeRow(${i})">${icon('trash')}</button></td></tr>`).join('')}</table></div>
+ <div class="row pad hide"><button class="plain blue" onclick="addRow()">${icon('plus')}添加零件</button><small class="push">零件信息与数量由所有供应商共用</small></div>
+ <div class="pad bottom line"><div><h2>打样要求与备注</h2><textarea oninput="project().note=this.value;save()">${esc(p.note)}</textarea></div>
+ <div><div class="sum">零件合计<b>${fmt(c.total===null?null:c.base-Math.round(a.fee*100))}</b></div><div class="sum">未税运杂费 (¥)${field(a.fee,'fee','运杂费',true)}</div><div class="sum">税率 (%)${field(a.tax,'tax','税率',true,0,100)}</div><div class="sum">税额（含运杂费）<b>${fmt(c.total===null?null:c.tax)}</b></div><div class="sum line"><b>含税总价</b><b class="total">${fmt(c.total)}</b></div></div></div>`
+}
+$('app').addEventListener('input',e=>{
+ const el=e.target
+ if(!el.dataset.id)return
+ if(!el.validity.valid){el.reportValidity();return}
+ el.defaultValue=el.value
+ const [k,j]=el.dataset.id.split(':'),a=vendor(),p=project()
+ const value=el.type==='number'&&el.value!==''?+el.value:el.value
+ if(k==='price')a.prices[j]=value
+ else if(j)p.items[k][j]=value
+ else a[k]=value
+ save()
+ const c=calc(a)
+ if(j)el.closest('tr').querySelector('b').textContent=fmt(c.lines[k==='price'?j:k]).replace('¥ ','')
+ document.querySelector('.stats div:last-child b').textContent=p.items.length+' 款 / '+p.items.reduce((s,r)=>s+r[4],0)+' 件'
+ const sums=document.querySelectorAll('.sum b')
+ sums[0].textContent=fmt(c.total===null?null:c.base-Math.round(a.fee*100))
+ sums[1].textContent=fmt(c.total===null?null:c.tax)
+ sums[3].textContent=fmt(c.total)
+})
+$('app').addEventListener('focusout',e=>{if(e.target.dataset.id&&!e.target.validity.valid){e.target.value=e.target.defaultValue;render()}},true)
+function addRow(){
+ project().items.push(['新零件','待定','待定','待定',1])
+ project().vendors.forEach(a=>a.prices.push(''))
+ render()
+ document.querySelector('tr:last-child input').select()
+}
+function removeRow(i){
+ const p=project()
+ if(p.items.length===1)return alert('需保留至少一个零件')
+ if(confirm('从所有供应商的报价中删除该零件？')){
+ p.items.splice(i,1);p.vendors.forEach(a=>a.prices.splice(i,1));render()}
+}
+function edit(mode){
+ const p=project(),isVendor=['vendor','add'].includes(mode)
+ const obj=mode==='new'?{code:'RFQ-'+String(db.projects.length+1).padStart(3,'0')}:mode==='add'?{}:isVendor?vendor():p
+ const fields=isVendor?[['name','供应商名称'],['days','交期（自然日）','number']]:[['name','项目名称'],['code','询价编号'],['owner','询价部门'],['date','报价截止日期','date']]
+ const f=$('form')
+ f.innerHTML='<h2>'+({new:'新建项目',project:'编辑项目',vendor:'编辑供应商',add:'添加供应商'})[mode]+'</h2>'+fields.map(([k,title,type='text'])=>`<label>${title}<input name="${k}" type="${type}" maxlength="50" min="1" max="9999" value="${esc(obj[k]??'')}" ${k==='name'||k==='code'?'required':''}></label>`).join('')+`<div class="row">${(mode==='vendor'&&p.vendors.length>1)||(mode==='project'&&db.projects.length>1)?'<button type="button" class="plain danger" id="del">删除</button>':''}<button type="button" class="push" onclick="$('modal').close()">取消</button><button class="primary">保存</button></div>`
+ if($('del'))$('del').onclick=()=>{
+ if(!confirm('确定删除及其全部关联报价？'))return
+ if(isVendor)p.vendors.splice(v,1)
+ else{db.projects.splice(db.i,1);db.i=0}
+ v=0;$('modal').close();render()
+ }
+ f.onsubmit=e=>{
+ e.preventDefault()
+ const data=Object.fromEntries(new FormData(f))
+ data.name=data.name.trim()
+ if(!data.name)return alert('请输入名称')
+ if((isVendor?p.vendors:db.projects).some(x=>x!==obj&&x.name===data.name))return alert('名称已存在')
+ if(mode==='new'){
+ db.i=db.projects.push({...data,items:[['新零件','待定','待定','待定',1]],note:'',vendors:[{name:'供应商 A',days:'',tax:13,fee:0,prices:['']}]})-1
+ v=0;compare=false
+ }else if(mode==='add'){
+ v=p.vendors.push({...data,tax:13,fee:0,prices:p.items.map(()=>'')})-1;compare=false
+ }else Object.assign(obj,data)
+ $('modal').close();render()
+ }
+ $('modal').showModal()
+}
+function download(blank){
+ const p=project(),kind=blank?'询价单':compare?'比价表':'报价单'
+ const rows=[[kind,p.name],['询价编号',p.code],['询价部门',p.owner],['报价截止',p.date],['要求',p.note]]
+ for(const a of blank?[null]:compare?p.vendors:[vendor()]){
+ const c=a&&calc(a)
+ rows.push([],['供应商',a?.name],['交期（自然日）',a?.days],[...cols,'未税单价（元）','未税小计（元）'])
+ p.items.forEach((r,i)=>rows.push([...r,a?.prices[i],c?.lines[i]!=null?c.lines[i]/100:'']))
+ rows.push(['未税运杂费（元）',a?.fee],['税率（%）',a?.tax],['税额（含运杂费）',c?.total!=null?c.tax/100:''],['含税总价（元）',c?.total!=null?c.total/100:a?'待报价':''])
+ }
+ const csv=rows.map(row=>row.map(x=>{
+ let s=String(x??'')
+ if(/^\s*[=+@-]/.test(s))s="'"+s
+ return '"'+s.replaceAll('"','""')+'"'
+ }).join(',')).join('\r\n')
+ const link=document.createElement('a')
+ link.href=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}))
+ link.download=p.code+'-'+kind+(!blank&&!compare?'-'+vendor().name:'')+'.csv'
+ link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000)
+}
+function printSheet(){
+ const nodes=[...document.querySelectorAll('#app input,#app textarea,#app select:not(.hide)')].filter(x=>!x.closest('.hide'))
+ nodes.forEach(el=>{
+ const span=document.createElement('span')
+ span.style.whiteSpace='pre-wrap'
+ span.textContent=el.tagName==='SELECT'?vendor().name+' · 交期 '+(vendor().days||'—')+' 天':el.value
+ el.replaceWith(span)
+ })
+ window.print();render()
+}
+render()
+</script></html>
