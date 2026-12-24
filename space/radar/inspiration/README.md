@@ -6,7 +6,27 @@
 
 ## 2026-12
 
-[本月趋势](../monthly/2026-12.md) · 2 个重点案例
+[本月趋势](../monthly/2026-12.md) · 4 个重点案例
+
+### 日用产品 · [3-in-1 Scissors Open Packages and Cut Cardboard Without Switching Tools](https://www.yankodesign.com/2026/12/23/3-in-1-scissors-open-packages-and-cut-cardboard-without-switching-tools/)
+
+[2026-12-24 日报](../2026-12-24.md) · Yanko Design
+
+[查看产品图](https://www.yankodesign.com/images/design_news/2026/12/3-in-1-scissors-open-packages-and-cut-cardboard-without-switching-tools/zaccc-0.jpg)
+
+**图像观察**　白色
+
+**设计解读**　这款3-in-1剪刀集成了开包和切割的功能，无需切换工具即可完成任务。 用户在使用这款剪刀进行开包和切割操作时，是否容易上手？
+
+### 硬件与交互 · [This Folding Monitor Stand Makes Room for a Second Screen on a Narrow Desk](https://www.yankodesign.com/2026/12/23/this-folding-monitor-stand-makes-room-for-a-second-screen-on-a-narrow-desk/)
+
+[2026-12-24 日报](../2026-12-24.md) · Yanko Design
+
+[查看产品图](https://www.yankodesign.com/images/design_news/2026/12/this-folding-monitor-stand-makes-room-for-a-second-screen-on-a-narrow-desk/sanwa-mobile-monitor-stand-04.jpg)
+
+**图像观察**　黑色、灰色、蓝色、白色
+
+**设计解读**　采用向上折叠的方式放置显示器，以最大化利用空间并保持设备稳定。 该设计的向上折叠结构是否能有效减少因振动和拉扯导致的显示器脱落风险？
 
 ### 材料与制造 · [sweet’n savoury studio 3D prints hingeless sunglasses that snap shut into magnetic loop](https://www.designboom.com/design/sweet-n-savoury-studio-3d-print-hingeless-sunglasses-magnetic-loop-through-everything-999/)
 

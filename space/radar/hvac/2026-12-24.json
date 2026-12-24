@@ -1,0 +1,42 @@
+[
+  {
+    "topic": "空调挂机",
+    "title": "海尔KFR-35GW/C200-1(haier)1.5匹壁挂式变频空调",
+    "source": "海尔中国",
+    "date": "2026-12-24T14:19:06.356828+08:00",
+    "url": "https://www.haier.com/air_conditioners/20250219_256341.shtml",
+    "summary": "",
+    "note": "",
+    "region": "国内",
+    "origin": "官网机型"
+  },
+  {
+    "topic": "空调挂机",
+    "title": "三菱电机壁挂式空调 MSZ-AP Series",
+    "source": "三菱电机澳大利亚",
+    "date": "2026-12-24T14:19:06.529420+08:00",
+    "url": "https://www.mitsubishielectric.com.au/product/msz-ap25-80vgd-split-system-air-conditioner/",
+    "summary": "",
+    "note": "",
+    "region": "海外",
+    "origin": "官网机型"
+  },
+  {
+    "topic": "热泵与供暖",
+    "title": "EIA: Monobloc R290 Heat Pumps Most Likely HVAC System to Be Approved in Next U.S. Standards",
+    "source": "Natural Refrigerants",
+    "date": "2026-12-19T05:19:05+08:00",
+    "url": "https://naturalrefrigerants.com/news/eia-monobloc-r290-heat-pumps-most-likely-hvac-system-to-be-approved-in-next-u-s-standards/",
+    "summary": "Propane charge of up to 4.94kg could be allowed in 2028 UL standard but most U.S. HVAC applications would not have access to enough R290.",
+    "note": "美国标准中，R290热泵将成为最有可能被批准的HVAC系统。"
+  },
+  {
+    "topic": "制冷技术与工质",
+    "title": "Chillventa 2026: SWEP Optimizing BPHE Designs for Natural Refrigerant Systems",
+    "source": "Natural Refrigerants",
+    "date": "2026-12-18T16:00:00+08:00",
+    "url": "https://naturalrefrigerants.com/news/chillventa-2026-swep-optimizing-bphe-designs-for-natural-refrigerant-systems/",
+    "summary": "The company has developed a heat exchanger that supports up to 8kW of heating capacity with a 152g propane charge.",
+    "note": "Chillventa公司开发了一种支持高达8千瓦加热容量的热交换器，配备152克液化气充注。"
+  }
+]
