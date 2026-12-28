@@ -6,7 +6,17 @@
 
 ## 2026-12
 
-[本月趋势](../monthly/2026-12.md) · 4 个重点案例
+[本月趋势](../monthly/2026-12.md) · 5 个重点案例
+
+### 硬件与交互 · [The Ressence Type 10 watch looks like it was carved from a single piece of blue titanium](https://www.yankodesign.com/2026/12/27/the-ressence-type-10-watch-looks-like-it-was-carved-from-a-single-piece-of-blue-titanium/)
+
+[2026-12-28 日报](../2026-12-28.md) · Yanko Design
+
+[查看产品图](https://www.yankodesign.com/images/design_news/2026/12/the-ressence-type-10-watch-looks-like-it-was-carved-from-a-single-piece-of-blue-titanium/ressence_type_10_dn_1.jpg)
+
+**图像观察**　蓝色、矩形、圆角、黑色
+
+**设计解读**　- 材料选择与工艺：Ressence Type 10 DN采用蓝钛金属制成，其独特的油填充显示系统使其看起来像是从一块单一的蓝钛金属中切割而成。 - 振动和拉扯下脱落率的差异： - 在振动和拉扯条件下，Type 10 DN与其他类似结构的机械表相比，其脱落率有何显著差异？
 
 ### 日用产品 · [3-in-1 Scissors Open Packages and Cut Cardboard Without Switching Tools](https://www.yankodesign.com/2026/12/23/3-in-1-scissors-open-packages-and-cut-cardboard-without-switching-tools/)
 
