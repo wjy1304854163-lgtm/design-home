@@ -6,7 +6,17 @@
 
 ## 2026-12
 
-[本月趋势](../monthly/2026-12.md) · 5 个重点案例
+[本月趋势](../monthly/2026-12.md) · 6 个重点案例
+
+### 材料与制造 · [Biodesign meets collectible objects in the insect resin lights of Ori Orisun Merhav](https://www.dezeen.com/2026/12/29/made-by-insects-ori-orisun-merhav/)
+
+[2026-12-29 日报](../2026-12-29.md) · Dezeen
+
+[查看产品图](https://static-2026.dezeen.com/uploads/2026/12/made-by-insects-ori-orisun-merhav-design_dezeen_2364_sq-1024x1024.jpg)
+
+**图像观察**　白色
+
+**设计解读**　使用昆虫树脂（如甲虫的翅膀）通过吹塑、成型和3D打印技术制作出复杂的三层结构。 如何进行昆虫树脂材料的疲劳测试？
 
 ### 硬件与交互 · [The Ressence Type 10 watch looks like it was carved from a single piece of blue titanium](https://www.yankodesign.com/2026/12/27/the-ressence-type-10-watch-looks-like-it-was-carved-from-a-single-piece-of-blue-titanium/)
 
