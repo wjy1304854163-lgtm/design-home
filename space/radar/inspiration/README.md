@@ -6,7 +6,17 @@
 
 ## 2026-12
 
-[本月趋势](../monthly/2026-12.md) · 6 个重点案例
+[本月趋势](../monthly/2026-12.md) · 7 个重点案例
+
+### 家具与照明 · [WITHIN gives centuries-old indian craft new life through sculptural collectible furniture](https://www.designboom.com/design/within-gives-centuries-old-indian-craft-new-life-through-sculptural-collectible-furniture/)
+
+[2026-12-30 日报](../2026-12-30.md) · designboom
+
+[查看产品图](https://www.designboom.com/twitterimages/uploads/2026/12/within-india-furniture-candid-communications-designboom-facebook.jpg)
+
+**图像观察**　粉色、黑色、白色
+
+**设计解读**　将传统印度工艺转化为具有触感的家具、照明、雕塑和定制木工。 通过何种方法可以验证这些家具在长期使用过程中的舒适度和支撑性能？
 
 ### 材料与制造 · [Biodesign meets collectible objects in the insect resin lights of Ori Orisun Merhav](https://www.dezeen.com/2026/12/29/made-by-insects-ori-orisun-merhav/)
 
