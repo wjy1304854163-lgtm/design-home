@@ -2,18 +2,19 @@
 
 [大暖通专题](hvac/) · [资料库](archive/) · [竞品库](competitors/) · [灵感库](inspiration/) · [月报](monthly/)
 
-## [最新一期 · 2026-12-30](2026-12-30.md)
+## [最新一期 · 2026-12-31](2026-12-31.md)
 
-综合情报 10 条，重点研究 1 条。
+综合情报 9 条，重点研究 1 条。
 
-[大暖通行业前沿报告 · 0 条](2026-12-30.md#大暖通行业前沿报告) · 挂机与柜机 暂无收录
+[大暖通行业前沿报告 · 1 条](2026-12-31.md#大暖通行业前沿报告) · 挂机与柜机 0/1（0%）
 
 ### 综合情报重点研究
 
-- [WITHIN gives centuries-old indian craft new life through sculptural collectible furniture](https://www.designboom.com/design/within-gives-centuries-old-indian-craft-new-life-through-sculptural-collectible-furniture/)
+- [EMERA built this watch from titanium, right down to its movement](https://www.yankodesign.com/2026/12/30/emera-built-this-watch-from-titanium-right-down-to-its-movement/)
 
 ## 往期日报
 
+- [2026-12-30](2026-12-30.md)
 - [2026-12-29](2026-12-29.md)
 - [2026-12-28](2026-12-28.md)
 - [2026-12-27](2026-12-27.md)

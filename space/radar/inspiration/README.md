@@ -6,7 +6,17 @@
 
 ## 2026-12
 
-[本月趋势](../monthly/2026-12.md) · 7 个重点案例
+[本月趋势](../monthly/2026-12.md) · 8 个重点案例
+
+### 硬件与交互 · [EMERA built this watch from titanium, right down to its movement](https://www.yankodesign.com/2026/12/30/emera-built-this-watch-from-titanium-right-down-to-its-movement/)
+
+[2026-12-31 日报](../2026-12-31.md) · Yanko Design
+
+[查看产品图](https://www.yankodesign.com/images/design_news/2026/12/667214/emera_sentinel_1.jpeg)
+
+**图像观察**　银色、白色
+
+**设计解读**　- 使用全钛合金打造内部结构，包括主板和桥板。 - 设计简洁，采用暴露螺丝和机械细节的外观。
 
 ### 家具与照明 · [WITHIN gives centuries-old indian craft new life through sculptural collectible furniture](https://www.designboom.com/design/within-gives-centuries-old-indian-craft-new-life-through-sculptural-collectible-furniture/)
 
